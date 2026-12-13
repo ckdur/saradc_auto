@@ -189,6 +189,17 @@ proc get_or_generate_via {blayer tlayer dx dy {horiz {}}} {
         lassign [list $vr_enc2_y $vr_enc2_x] vr_enc2_x vr_enc2_y
       }
     }
+    # tech_via_swap_enc_vert: the same for a narrow VERTICAL metal whose via rule enclosure (0.04 on two
+    # opposite sides) is met along the stripe: the pad does not stick out sideways, so the stripe keeps
+    # its spacing to the neighbours at the via crossings
+    if {[info exists ::tech_via_swap_enc_vert]} {
+      if {[lsearch $::tech_via_swap_enc_vert [$layerobj1 getName]] >= 0 && [$layerobj1 getDirection] == "VERTICAL"} {
+        lassign [list $vr_enc1_y $vr_enc1_x] vr_enc1_x vr_enc1_y
+      }
+      if {[lsearch $::tech_via_swap_enc_vert [$layerobj2 getName]] >= 0 && [$layerobj2 getDirection] == "VERTICAL"} {
+        lassign [list $vr_enc2_y $vr_enc2_x] vr_enc2_x vr_enc2_y
+      }
+    }
     set vr_via_x [[$vr_layerv getRect] dx]
     set vr_via_y [[$vr_layerv getRect] dy]
     lassign [$vr_layerv getSpacing] vr_via_sx vr_via_sy

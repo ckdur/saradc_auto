@@ -103,7 +103,8 @@ saradc_global_fill VDD VSS
 global_connect
 
 define_pdn_grid -name cdac_grid -starts_with POWER
-add_pdn_stripe -grid cdac_grid -layer $metal1 -width $tech_rail_w -followpins
+# tech_cdac_rail_w: rail of the tie row wider than the cell rail when the via rule needs it
+add_pdn_stripe -grid cdac_grid -layer $metal1 -width [expr {[info exists tech_cdac_rail_w] ? $tech_cdac_rail_w : $tech_rail_w}] -followpins
 pdngen
 
 ####################################

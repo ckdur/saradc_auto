@@ -41,3 +41,5 @@ Derived in top.tcl for the technologies other than sg13g2 (sg13g2 keeps the numb
 
 With five metals (gf180mcuD) metal6 is metal5: the nested pattern of the CDAC (2 to 5 bits)
 does not use metal6, the circle pattern (more bits, bridges on metal5 and metal6) is refused.
+| `tech_via_swap_enc_vert` | vertical metals whose via enclosure is met along the stripe (no pads sideways) | ics55f MET2 |
+| `tech_cdac_rail_w` | width of the tie-row followpin rail of the CDAC macro (default `tech_rail_w`) | ics55f 0.18 |

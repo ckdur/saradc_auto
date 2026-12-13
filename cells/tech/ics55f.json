@@ -20,7 +20,8 @@
   "max_via_pad": 0.10,
   "obs_supply_pins": true,
   "stretch": {"SARADC_CELL_INVX0_ASSW": [0.24, 0.2]},
-  "add_rects": {"SARADC_CELL_INVX0_ASSW": [["m1", 0.48, 0.815, 0.75, 0.985]]},
+  "std_add_rects": {"TIEH": [["m1", 0.09, 1.72, 0.20, 1.82]]},
+  "add_rects": {"SARADC_CELL_INVX16_ASCAP": [["m1", 0.33, 0.90, 0.55, 1.00]], "SARADC_CELL_INVX0_ASSW": [["m1", 0.48, 0.815, 0.75, 0.985], ["m1", 0.61, 0.08, 0.80, 0.36], ["m1", 0.61, 2.04, 0.80, 2.32]]},
   "lefdef_map": "$ICS55_PDK_DIR/klayout/tech/ics55.map",
   "techlef": "$ICS55_PDK_DIR/ics55/libs.tech/librelane/N551P6M_ecos.lef"
 }

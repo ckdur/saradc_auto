@@ -81,6 +81,12 @@ proc create_sw_conn {x y path sizex w s nsw} {
     set zncx2 [expr $zncx1 + $metal2_w]
     set znnx1 [expr $zncx1 - 2*$metal2_px - $metal2_w]
     set znnx2 [expr $zncx2 - 2*$metal2_px - $metal2_w]
+    # tech_sw_znn_dx: the stripe of the other supply sits at zn + dx (over the rail stubs of the
+    # switch) instead of two MET2 pitches left of zn, where it covers the i pin of the neighbour
+    if {[info exists ::tech_sw_znn_dx]} {
+      set znnx1 [expr $zncx1 + $::tech_sw_znn_dx]
+      set znnx2 [expr $znnx1 + $metal2_w]
+    }
     
     # Get the pin that is not connected to zn
     set zsnnet [expr {$znnet == $vddnet? $vssnet : $vddnet}]
@@ -326,6 +332,10 @@ proc create_sw_cap_conn {x y pos lst pw ph sizex sizey strip {fix 0} {tops {}}} 
       set zncx2 [expr $zncx1 + $metal2_w]
       set znnx1 [expr $zncx1 - $metal2_px - $metal2_w]
       set znnx2 [expr $zncx2 - $metal2_px - $metal2_w]
+      if {[info exists ::tech_sw_znn_dx]} {
+        set znnx1 [expr $zncx1 + $::tech_sw_znn_dx]
+        set znnx2 [expr $znnx1 + $metal2_w]
+      }
       
       # Get the pin that is not connected to zn
       set zsnnet [expr {$znnet == $vddnet? $vssnet : $vddnet}]
@@ -359,7 +369,7 @@ proc create_sw_cap_conn {x y pos lst pw ph sizex sizey strip {fix 0} {tops {}}} 
       set x2 [expr $inst_llx + $zncx2]
       set y1 [expr $inst_lly + $vssdy]
       set y2 [expr $inst_lly + $vdduy]
-      if {$znnet == $vsh_name} {
+      if {$znnet == $vsh_name && ![info exists ::tech_sw_znn_dx]} {
         set y1 $vsh_lly
       }
       set area "$x1 $y1 $x2 $y2"
@@ -372,7 +382,7 @@ proc create_sw_cap_conn {x y pos lst pw ph sizex sizey strip {fix 0} {tops {}}} 
       set x2 [expr $inst_llx + $znnx2]
       set y1 [expr $inst_lly + $vssdy]
       set y2 [expr $inst_lly + $vdduy]
-      if {$znnet != $vsh_name} {
+      if {$znnet != $vsh_name && ![info exists ::tech_sw_znn_dx]} {
         set y1 $vsh_lly
       }
       set area "$x1 $y1 $x2 $y2"
@@ -424,6 +434,12 @@ proc create_sw_cap_conn {x y pos lst pw ph sizex sizey strip {fix 0} {tops {}}} 
         -start_from left -start_offset 0 -area $area
     }
     # Two I Rail vertical (AKA VSH)
+    # tech_vsh_i_dx: shifts both columns, so that they sit on the MET2 stripes of the switches
+    # (tech_sw_znn_dx) and not over the i pins of the switch row
+    set vdx [expr {[info exists ::tech_vsh_i_dx] ? $::tech_vsh_i_dx : 0}]
+    set vdxr [expr {[info exists ::tech_vsh_i_dxr] ? $::tech_vsh_i_dxr : $vdx}]
+    set vsh_i_llx [expr $vsh_i_llx + $vdx]
+    set vsh_i_urx [expr $vsh_i_urx + $vdxr]
     set x1 [expr $cap_llx + $vsh_i_llx]
     set x2 [expr $cap_llx + $vsh_i_llx + $metal2_w]
     set y1 [expr $cap_powu_lly]
@@ -435,10 +451,29 @@ proc create_sw_cap_conn {x y pos lst pw ph sizex sizey strip {fix 0} {tops {}}} 
       -start_from left -start_offset 0 -area $area
     set x1 [expr $capu_llx + $vsh_i_urx - $metal2_w]
     set x2 [expr $capu_llx + $vsh_i_urx]
+    if {[info exists ::tech_vsh_i_percap]} {
+      # tech_vsh_i_percap: the i pin of the capacitor is a small pad: every capacitor gets a column at
+      # the same place (the middle ones too), none at the right end of the last one
+      set vcols [list $capu_llx]
+      for {set l 1} {$l < [expr $pw-1]} {incr l} {
+        set cap_indexm [expr $ind*$pw*$ph+$l]
+        set cap_instobjm [$::block findInst "$path.cap\\\[${cap_indexm}\\\].cap/impl"]
+        lappend vcols [expr 1.0*[[$cap_instobjm getBBox] xMin] / $dbu]
+      }
+      foreach cx $vcols {
+        set x1 [expr $cx + $vsh_i_llx]
+        set x2 [expr $x1 + $metal2_w]
+        set area "$x1 $y1 $x2 $y2"
+        addStripe -nets $vsh_name -layer $metal2 -direction vertical \
+          -width [expr $x2 - $x1] -spacing 0.0 -set_to_set_distance 1.0 \
+          -start_from left -start_offset 0 -area $area
+      }
+    } else {
     set area "$x1 $y1 $x2 $y2"
     addStripe -nets $vsh_name -layer $metal2 -direction vertical \
       -width [expr $x2 - $x1] -spacing 0.0 -set_to_set_distance 1.0 \
       -start_from left -start_offset 0 -area $area
+    }
     # NOTE: As for the middle cap... we hope the switch connect it. Crossing fingers xoxo
     
     setAddStripeMode -orthogonal_only true

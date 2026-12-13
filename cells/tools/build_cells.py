@@ -322,6 +322,10 @@ for cell in CELLS:
     ly = read_cell(cell)
     name = "{}_{}".format(TECH, cell)
     c = copy_into(lib, ly, cell, name)
+    for key, x1, y1, x2, y2 in T.get("std_add_rects", {}).get(cell, []):
+        # repairs of the source layout (um), e.g. the two separate M1 pieces of z of TIEH
+        c.shapes(L(lib, T["conductors"][key]["gds"])).insert(
+            pya.Box(*[int(round(v / lib.dbu)) for v in (x1, y1, x2, y2)]))
     ports = read_ports(cell)
     portrows += [p for p in ports if p not in portrows]
     lef.append(lef_macro(lib, c, name, ports, classof(cell), T["site"]))

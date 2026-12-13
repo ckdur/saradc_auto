@@ -14,6 +14,9 @@ shapes. A technology file only names the layers and the rules the LEF does not h
 | `tech_ring_w`, `tech_ring_s` | widths and spacings of the ring (h, v) | 3.2/3.0 and 1.64, at least twice the minimum |
 | `tech_rail_w` | width of the metal1 followpins | the metal1 rail of `SARADC_FILL1` |
 | `tech_sw_spc`, `tech_sw_spcend` | tracks between the switches of a group and between the groups of a CDAC unit / channel row | 2 and 8 |
+| `tech_sw_znn_dx` | x offset (um, from the zn strip) of the MET2 stripe of the non-zn supply of a switch | unset (2 MET2 pitches left of zn) |
+| `tech_vsh_i_dx` | x shift (um) of the two VSH MET2 columns of a CDAC unit | 0 |
+| `tech_vsh_i_percap` | if set, a VSH column on every capacitor of a unit (at `tech_vsh_i_dx`) instead of left/right end | unset |
 | `tech_cdac_mgn` | empty margin around the CDAC array | about 1.5 um, on the site grid |
 | `macro_grid` | grid of the macros (their tracks are the ones of the top) | least common multiple of the pitches of metal1 .. metal5 |
 | `saradc_make_tracks` (proc) | the tracks | `make_tracks` of each layer (pitch and offset of the LEF) |

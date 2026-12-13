@@ -15,3 +15,8 @@ set tech_via_swap_enc {MET1}
 # must fit in the 12 um of the three caps (the sg13g2 values 2 and 8 need 16.4 um and overlap the taps)
 set tech_sw_spc 1
 set tech_sw_spcend 1
+# MET2 stripe of the non-zn supply over the rail stubs (local x 0.65-0.75), not over the i pin
+set tech_sw_znn_dx 0.55
+# every capacitor has its own VSH column at x 0.385-0.485 of the cap (over its i pad, clear of the MET2 stripes of the switches: zn x.5, stubs x.05, mod 1 um)
+set tech_vsh_i_dx -0.065
+set tech_vsh_i_percap 1

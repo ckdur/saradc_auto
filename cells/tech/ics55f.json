@@ -17,5 +17,10 @@
   "nopower_keep": [[9, 1], [52, 1], [53, 1], [351, 12]],
   "nmos": ["nm1p2_svt_lp"],
   "pmos": ["pm1p2_svt_lp"],
+  "max_via_pad": 0.10,
+  "obs_supply_pins": true,
+  "stretch": {"SARADC_CELL_INVX0_ASSW": [0.24, 0.2]},
+  "add_rects": {"SARADC_CELL_INVX0_ASSW": [["m1", 0.48, 0.815, 0.75, 0.985]]},
+  "lefdef_map": "$ICS55_PDK_DIR/klayout/tech/ics55.map",
   "techlef": "$ICS55_PDK_DIR/ics55/libs.tech/librelane/N551P6M_ecos.lef"
 }

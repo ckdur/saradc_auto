@@ -74,37 +74,102 @@ set row   [expr 1.0*[$siteobj getHeight] / $dbu]
 set track [expr 1.0*[$siteobj getWidth] / $dbu]
 set pitch [expr 32*$row]
 set margin [expr 3*$row]
-# Common multiple of the track pitches (0.42 and 0.48). The macros are placed
-# on this grid, so their tracks are the ones of the top.
-set macro_grid 3.36
 
-# Copied from flow/platforms/ihp-sg13g2/make_tracks.tcl inside OpenROAD-flow-scripts
-# NOTE: Newer OpenROAD removes the tracks on every initialize_floorplan, so
-# this has to be called again after re-initializing the floorplan
-proc saradc_make_tracks {} {
-  make_tracks Metal1 -x_offset 0.0  -x_pitch 0.48 -y_offset 0.0 -y_pitch  0.48
-  make_tracks Metal2 -x_offset 0.0  -x_pitch 0.42 -y_offset 0.0 -y_pitch  0.42
-  make_tracks Metal3 -x_offset 0.0  -x_pitch 0.48 -y_offset 0.0 -y_pitch  0.48
-  make_tracks Metal4 -x_offset 0.0  -x_pitch 0.42 -y_offset 0.0 -y_pitch  0.42
-  make_tracks Metal5 -x_offset 0.0  -x_pitch 3.48 -y_offset 0.0 -y_pitch  0.48
-  make_tracks TopMetal1 -x_offset 1.46 -x_pitch 2.28 -y_offset 1.46 -y_pitch 2.28
-  make_tracks TopMetal2 -x_offset 2.0  -x_pitch 4.0  -y_offset 2.0 -y_pitch 4.0
+####################################
+## Layers and rules of the technology
+####################################
+# pnr/tcl/tech/<TECH>.tcl names the layers (metal1 .. metal6, the roles of Metal1 ..
+# TopMetal1 of sg13g2) and the rules; what it does not set is derived here from the
+# tech LEF (pnr/tcl/tech/README.md)
+set tech_file $PNR_DIR/tcl/tech/$TECH.tcl
+if {![file exists $tech_file]} {
+  error "No PnR settings for TECH=$TECH ($tech_file)"
+}
+source $tech_file
+set i 0
+foreach layer $tech_metals {
+  incr i
+  set layerobj [$tech findLayer $layer]
+  if {$layerobj == "NULL"} {
+    error "$tech_file: layer $layer is not in the tech LEF"
+  }
+  set metal$i $layer
+  set metal${i}_px [::ord::dbu_to_microns [$layerobj getPitchX]]
+  set metal${i}_py [::ord::dbu_to_microns [$layerobj getPitchY]]
+  set metal${i}_w [::ord::dbu_to_microns [$layerobj getWidth]]
+  set metal${i}_s [::ord::dbu_to_microns [$layerobj getSpacing]]
+}
+if {$i < 6} {
+  error "$tech_file: tech_metals needs six layers (metal1 .. metal6)"
+}
+# Fewer than six different metals: metal6 is metal5 (only the circle pattern needs both)
+set tech_metal6_shared [expr {$metal6 == $metal5}]
+# Bottom layer of the signal routing (the router reaches lower pins through vias)
+if {![info exists tech_route_bottom]} {
+  set tech_route_bottom $metal1
+}
+set route_layers "$tech_route_bottom-$metal5"
+# Supply ring: widths and spacings as in sg13g2 (3.2/3.0, 1.64), at least twice the minimum
+foreach {var dflt} {tech_ring_w {3.2 3.0} tech_ring_s {1.64 1.64}} {
+  if {![info exists $var]} {
+    set v {}
+    foreach layer [list $tech_pwr_h $tech_pwr_v] d $dflt {
+      set lo [$tech findLayer $layer]
+      set m [::ord::dbu_to_microns [expr {$var == "tech_ring_w" ? [$lo getWidth] : [$lo getSpacing]}]]
+      lappend v [expr max($d, 2*$m)]
+    }
+    set $var $v
+  }
+}
+if {![info exists tech_tap_distance]} {
+  set tech_tap_distance 20
+}
+if {![info exists tech_metal2_px_extra]} {
+  set tech_metal2_px_extra 0
+}
+# Tracks from the pitches and offsets of the tech LEF
+if {[info procs saradc_make_tracks] == ""} {
+  proc saradc_make_tracks {} {
+    foreach layer [lsort -unique $::tech_metals] {
+      make_tracks $layer
+    }
+  }
+}
+# Grid of the macros: the least common multiple of the track pitches of metal1 ..
+# metal5, so that the tracks of a macro are the ones of the top
+proc saradc_gcd {a b} {
+  while {$b} {
+    lassign [list $b [expr $a % $b]] a b
+  }
+  return $a
+}
+if {![info exists macro_grid]} {
+  set g 1
+  foreach layer [lrange $tech_metals 0 4] {
+    set lo [$tech findLayer $layer]
+    foreach p [list [$lo getPitchX] [$lo getPitchY]] {
+      if {$p > 0} {
+        set g [expr $g / [saradc_gcd $g $p] * $p]
+      }
+    }
+  }
+  set macro_grid [::ord::dbu_to_microns $g]
+}
+puts "\[setup\] $TECH: metal1..6 = [lrange $tech_metals 0 5], routing $route_layers, supplies $tech_pwr_h/$tech_pwr_v, macro grid $macro_grid"
+# Parasitics: the RC of the tech LEF unless the technology gives them
+if {[info procs saradc_set_rc] == ""} {
+  proc saradc_set_rc {} {
+    set_wire_rc -signal -layer $::metal2
+    set_wire_rc -clock  -layer $::metal5
+  }
 }
 
 # Set some globals that are necessary for the SARADC pos utilities
 set saradc_fill_nopower SARADC_FILL1_NOPOWER
 set saradc_fill SARADC_FILL1
 set saradc_tap SARADC_FILLTIE2
-foreach {var layer} {1 Metal1 2 Metal2 3 Metal3 4 Metal4 5 Metal5 6 TopMetal1} {
-  set layerobj [$tech findLayer $layer]
-  set metal$var $layer
-  set metal${var}_px [::ord::dbu_to_microns [$layerobj getPitchX]]
-  set metal${var}_py [::ord::dbu_to_microns [$layerobj getPitchY]]
-  set metal${var}_w [::ord::dbu_to_microns [$layerobj getWidth]]
-  set metal${var}_s [::ord::dbu_to_microns [$layerobj getSpacing]]
-}
 # As in the flat flow
-set metal2_px [expr $metal2_px + 0.02]
+set metal2_px [expr $metal2_px + $tech_metal2_px_extra]
 
 # Configuration of the ADC
 # Capacitor WxH (3x2 in this case)
@@ -125,6 +190,23 @@ set fill_obj [$fill_lib findMaster SARADC_FILL1]
 set fill_rail_obj [lindex [$fill_obj getMTerms] 0]
 set abutsizey [::ord::dbu_to_microns [[$fill_rail_obj getBBox] dy]]
 set fill_sx [::ord::dbu_to_microns [$fill_obj getWidth]]
+
+# The followpins (on metal1): as wide as the metal1 shape of the rails of the cells (sky130:
+# 0.17 on li1, while the met1 part of the rails, which gives abutsizey, is 0.27)
+if {![info exists tech_rail_w]} {
+  set tech_rail_w $abutsizey
+  foreach mpin [$fill_rail_obj getMPins] {
+    foreach box [$mpin getGeometry] {
+      if {[[$box getTechLayer] getName] == $metal1} {
+        set tech_rail_w [::ord::dbu_to_microns [$box getDY]]
+      }
+    }
+  }
+}
+# Margin around the CDAC array (cdac.tcl): about 1.5 um, on the site grid
+if {![info exists tech_cdac_mgn]} {
+  set tech_cdac_mgn [expr ceil(1.5/$track - 1e-9)*$track]
+}
 
 set tie_lib [[::ord::get_db] findLib $saradc_tap]
 set tie_master [$tie_lib findMaster $saradc_tap]

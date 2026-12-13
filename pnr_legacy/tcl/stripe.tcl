@@ -108,7 +108,7 @@ proc get_via_name {layer1 layer2 dx dy rows cols pitchx pitchy} {
   return "via_${layer1}_${layer2}_${dx}_${dy}_${rows}_${cols}_${pitchx}_${pitchy}"
 }
 
-proc get_or_generate_via {blayer tlayer dx dy} {
+proc get_or_generate_via {blayer tlayer dx dy {horiz {}}} {
   # puts "\[get_or_generate_via\] $blayer $tlayer $dx $dy"
   global intermediate_routing_layers_
   global tech
@@ -177,6 +177,18 @@ proc get_or_generate_via {blayer tlayer dx dy} {
     }
     lassign [$vr_layer1 getEnclosure] vr_enc1_x vr_enc1_y
     lassign [$vr_layer2 getEnclosure] vr_enc2_x vr_enc2_y
+    # tech_via_swap_enc (pnr/tcl/tech/<TECH>.tcl): layers whose via rule enclosure is meant as
+    # (along, across) the preferred direction, not (x, y)
+    if {[info exists ::tech_via_swap_enc]} {
+      # Only on narrow vertical metal (pins); a pad on a horizontal rail keeps the rule's (x, y), so it
+      # stays inside the rail (a pad taller than the rail leaves a bump that breaks the spacing)
+      if {[lsearch $::tech_via_swap_enc [$layerobj1 getName]] >= 0 && [$layerobj1 getDirection] == "HORIZONTAL" && ![dict exists $horiz [$layerobj1 getName]]} {
+        lassign [list $vr_enc1_y $vr_enc1_x] vr_enc1_x vr_enc1_y
+      }
+      if {[lsearch $::tech_via_swap_enc [$layerobj2 getName]] >= 0 && [$layerobj2 getDirection] == "HORIZONTAL" && ![dict exists $horiz [$layerobj2 getName]]} {
+        lassign [list $vr_enc2_y $vr_enc2_x] vr_enc2_x vr_enc2_y
+      }
+    }
     set vr_via_x [[$vr_layerv getRect] dx]
     set vr_via_y [[$vr_layerv getRect] dy]
     lassign [$vr_layerv getSpacing] vr_via_sx vr_via_sy
@@ -368,18 +380,21 @@ proc add_vias_over_area {net layer direction xl0 yl0 xl1 yl1 geoms other_geoms n
     }
 
     # TODO: We need to merge with other existing shapes. That or, just remove some lef shinanigans
-    lappend commits [list $dbTechLayer [list $xi0 $yi0 $xi1 $yi1]]
+    lappend commits [list $dbTechLayer [list $xi0 $yi0 $xi1 $yi1] $isHorizontal]
   }
 
   foreach commit $commits {
-    lassign $commit dbTechLayer area
+    lassign $commit dbTechLayer area isHorizontal
     lassign $area xi0 yi0 xi1 yi1
     set dx [expr abs($xi1-$xi0)]
     set dy [expr abs($yi1-$yi0)]
     set x [expr ($xi1+$xi0)/2]
     set y [expr ($yi1+$yi0)/2]
     # puts "get_or_generate_via [$dbTechLayer getName] $layer $dx $dy"
-    set vias [get_or_generate_via [$dbTechLayer getName] $layer $dx $dy]
+    set hl {}
+    if {$isHorizontal} { dict set hl [$dbTechLayer getName] 1 }
+    if {$isSHorizontal} { dict set hl $layer 1 }
+    set vias [get_or_generate_via [$dbTechLayer getName] $layer $dx $dy $hl]
     foreach via $vias {
       if {$via == "NULL"} {
         continue

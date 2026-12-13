@@ -17,5 +17,6 @@
   "nopower_keep": [[64, 20], [93, 44], [94, 20], [235, 4]],
   "nmos": ["sky130_fd_pr__nfet_01v8"],
   "pmos": ["sky130_fd_pr__pfet_01v8"],
+  "lefdef_map": "$PDK_ROOT/sky130A/libs.tech/klayout/tech/sky130A.map",
   "techlef": "$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef"
 }

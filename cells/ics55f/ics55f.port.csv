@@ -1,6 +1,6 @@
 i,input,signal
-vdd,inputOutput,supply
-vss,inputOutput,ground
+VDD,inputOutput,supply
+VSS,inputOutput,ground
 zn,output,signal
 z,output,signal
 a1,input,signal

@@ -27,7 +27,20 @@ The ADC is assembled from custom cells (`cells/$TECH`, `cells/sg13g2f` for the c
   `*_<TECH>.log` (`TECH_SFX` in settings.mk; syn, pnr, signoff and the gate-level sim of sim/), with
   their own NBITS stamp `.nbits_<TECH>`. `make clean` removes only the results of TECH.
   pnr_legacy/ (the tapeout flow) refuses any TECH other than sg13g2f.
-- Still sg13g2-only: the PnR (layer names, tracks, CDAC wiring), signoff decks, simulation models.
+- PnR: `pnr/tcl/tech/<TECH>.tcl` names the layers (roles metal1..metal6) and the rules the LEF lacks
+  (`pnr/tcl/tech/README.md`); sg13g2f.tcl holds the tapeout values (outputs byte-identical). `make -C pnr
+  cdac top TECH=<t>` finishes with 0 router violations for all three. `make -C signoff TECH=<t> gds` writes
+  the GDS (layer map cells/<t>/<t>.map); `signoff/tcl/drc_tech.sh` runs the PDK deck. The CDAC macro is not
+  DRC clean yet (2026-11-12): overlapping via stacks of the cap/switch wiring (all), vias off the 5 nm
+  grid (gf180), implant spacing where ADC cells abut (sky130 nsdm.1, ics55 NP/PP), taps too far in the
+  array (gf180 DF.13/14). No LVS yet.
+- **ics55f is 12 tracks, 2.4 um high (2026-11-15; cells rebuilt 2026-12-12):** `make -C cells TECH=ics55f` from the
+  12-track stdcell-gen library (switch 0.8 x 2.4 -- widened by `stretch` in cells/tech/ics55f.json so a router via fits between zn and i --, unit cap 4.0 x 2.4, site 0.2 x 2.4; `make -C cells TECH=ics55f regen` reproduces everything and writes cells/ics55f/SOURCES; PnR: `tech_via_swap_enc`, `DROUTE_ITERS`, `NUM_THREADS` default 4); `check`: DRC 0 and LVS match
+  (the PDK's klayout/tech/ics55.lvs, tapless; only the isolated SARADC_FILL1 shows MET1_A_1). stdcell-gen's
+  test/float/check_cell.sh now takes `vdd`/`vss` as tapless power/ground (the GDS labels are lowercase) and waives the
+  die-level FRAME_R_1/SR_CORNER_1 (uncommitted there). Placement/DRC (2026-12-13): `tech_sw_spc`/`tech_sw_spcend` (1/1 for ics55f; the sg13g2 2/8 overlap the taps with the 0.8 um switch), vias on horizontal MET1 rails keep the rule enclosure (stripe.tcl `horiz`); top DRC 10861 -> 441 (macro router stops at ~120 MET1/M2 spacing; V1_EN of the via columns next to 0.09 wires); results `signoff/reports_ics55f/drc_top3`. **Stale, to redo:** pnr/signoff results of ics55f made with the
+  3.2 um cells (`outputs_ics55f`, `reports_ics55f`), and the liberty files changed slightly (min channel width 0.15 um).
+- Still sg13g2-only: signoff (LVS, the Makefile drc target), simulation models.
 
 ## Number of bits (`NBITS`)
 - `NBITS` (settings.mk, default 5; `make ... NBITS=8` or the environment) reaches every stage: the

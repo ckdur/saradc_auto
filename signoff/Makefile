@@ -40,6 +40,16 @@ export PDK
 
 all: gds drc lvs
 
+# LEF/DEF to GDS: the KLayout tech and layer map of sg13g2; for the other technologies the map
+# of their PDK, copied into cells/$(TECH) (make -C cells), and no tech file
+ifeq ($(TECH),sg13g2f)
+KLAYOUT_TECH ?= $(TECH_PDK)/libs.tech/klayout/tech/sg13g2.lyt
+LEFDEF_MAP ?= $(TECH_PDK)/libs.tech/klayout/tech/sg13g2.map
+else
+KLAYOUT_TECH ?=
+LEFDEF_MAP ?= $(CELLS_DIR)/$(TECH).map
+endif
+
 # The ADC cells (cells/$(TECH))
 ADC_CELLS ?= SARADC_CELL_INVX0_ASSW SARADC_CELL_INVX16_ASCAP SARADC_FILLTIE2 SARADC_FILL1 SARADC_FILL1_NOPOWER
 ADC_LEFS = $(ADC_CELLS:%=$(CELLS_DIR)/%.lef)
@@ -59,8 +69,8 @@ ifeq ($(PDK_FILE),none)
 	        -rd in_files="$(CELLS_DIR)/$(TECH).gds $(ADC_GDSS) $(MACRO_GDSS)" \
 	        -rd seal_file="" \
 	        -rd out_file=$@ \
-	        -rd tech_file=$(TECH_PDK)/libs.tech/klayout/tech/sg13g2.lyt \
-	        -rd layer_map=$(TECH_PDK)/libs.tech/klayout/tech/sg13g2.map \
+	        -rd tech_file=$(KLAYOUT_TECH) \
+	        -rd layer_map=$(LEFDEF_MAP) \
 	        -r $(SIGN_DIR)/tcl/def2stream.py
 else
 	magic -dnull -noconsole -rcfile $(PDK_ROOT)/$(PDK)/libs.tech/magic/$(PDK).magicrc $(SIGN_DIR)/tcl/gds.tcl
@@ -73,7 +83,7 @@ viewpre: $(GDSPRE)
 	klayout -nn $(PDK_KNFILE) -s $(GDSPRE)
 
 drc: $(GDS)
-	python3 $(PDK_ROOT)/$(PDK)/libs.tech/klayout/tech/drc/run_drc.py --path=$(GDS) --mp=10 --run_dir=$(REP_DIR)/ --topcell=$(TOP) --run_mode=flat --no_density --density_thr=10 --antenna
+	python3 $(PDK_ROOT)/$(PDK)/libs.tech/klayout/tech/drc/run_drc.py --path=$(GDS) --mp=4 --run_dir=$(REP_DIR)/ --topcell=$(TOP) --run_mode=flat --no_density --density_thr=4 --antenna
 #	python3 $(SIGN_DIR)/tcl/klayout_gds_drc_check.py --gds_input_file_path $(GDS) --output_directory $(SIGN_DIR)/reports --design_name $(TOP) --drc_rules $(PDK_ROOT)/$(PDK)/libs.tech/klayout/tech/drc/sg13g2_minimal.lydrc
 
 drc_magic: $(GDS)

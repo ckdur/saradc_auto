@@ -77,16 +77,83 @@ proc saradc_global_fill {vdd vss} {
 # The vertical Metal2 supply stripes over the taps of the CDAC columns, as
 # create_stripes_vdd_vss, but only between y1 and y2
 proc saradc_vdd_vss_stripes {x sizex nx y1 y2 tapcap netvdd netvss w} {
-  global metal1 metal2 dbu
+  global metal1 metal2 metal6 dbu
   set tap_lib [[::ord::get_db] findLib $tapcap]
   set tap_master [$tap_lib findMaster $tapcap]
   set sizetap [expr 1.0*[$tap_master getWidth] / $dbu]
   set area [list [expr $x - $sizetap] $y1 [expr $x + $sizex*$nx + $sizetap] $y2]
   setAddStripeMode -ignore_nondefault_domains true
-  setAddStripeMode -orthogonal_only true -stacked_via_top_layer TopMetal1 -stacked_via_bottom_layer $metal1
+  setAddStripeMode -orthogonal_only true -stacked_via_top_layer $metal6 -stacked_via_bottom_layer $metal1
   add_stripe_over_area [list $netvdd] $metal2 vertical $w 0.0 $sizex [expr $sizetap/2.0 - $w/2.0 + $sizetap] $area
   add_stripe_over_area [list $netvss] $metal2 vertical $w 0.0 $sizex [expr $sizetap/2.0 - $w/2.0] $area
   setAddStripeMode -reset
+}
+
+# Deletes the special wires without shapes (add_stripe_over_area makes one per stripe, even
+# when nothing is drawn; KLayout cannot read them back from the DEF)
+proc saradc_drop_empty_swires {} {
+  set n 0
+  foreach net [$::block getNets] {
+    foreach sw [$net getSWires] {
+      if {[llength [$sw getWires]] == 0} {
+        odb::dbSWire_destroy $sw
+        incr n
+      }
+    }
+  }
+  if {$n} {
+    puts "\[saradc\] $n empty special wires deleted"
+  }
+}
+
+# Removes the special wires of nets on a layer (and the vias on them) inside a box: cuts
+# the vertical supply stripes of the CDAC columns where they cross the comparator, so that
+# its pins are reachable (bbox: x1 y1 x2 y2 in microns)
+proc saradc_cut_swires {nets layer bbox} {
+  lassign [lmap v $bbox {ord::microns_to_dbu $v}] bx1 by1 bx2 by2
+  set lo [$::tech findLayer $layer]
+  set ncut 0
+  foreach netname $nets {
+    set net [$::block findNet $netname]
+    if {$net == "NULL"} {
+      continue
+    }
+    foreach sw [$net getSWires] {
+      foreach box [$sw getWires] {
+        if {[$box xMax] <= $bx1 || [$box xMin] >= $bx2 || [$box yMax] <= $by1 || [$box yMin] >= $by2} {
+          continue
+        }
+        if {[$box isVia]} {
+          odb::dbSBox_destroy $box
+          incr ncut
+          continue
+        }
+        if {[$box getTechLayer] != $lo} {
+          continue
+        }
+        lassign [list [$box xMin] [$box yMin] [$box xMax] [$box yMax] [$box getWireShapeType]] x1 y1 x2 y2 st
+        odb::dbSBox_destroy $box
+        if {$y1 < $by1} {
+          odb::dbSBox_create $sw $lo $x1 $y1 $x2 $by1 $st
+        }
+        if {$y2 > $by2} {
+          odb::dbSBox_create $sw $lo $x1 $by2 $x2 $y2 $st
+        }
+        incr ncut
+      }
+    }
+  }
+  return $ncut
+}
+
+# Arguments of place_pins for two layers, each given as the horizontal or the
+# vertical one by its preferred direction in the tech LEF
+proc saradc_pin_layers {a b} {
+  set la [$::tech findLayer $a]
+  if {[$la getDirection] == "HORIZONTAL"} {
+    return [list -hor_layers $a -ver_layers $b]
+  }
+  return [list -hor_layers $b -ver_layers $a]
 }
 
 # Round up to a multiple of a grid

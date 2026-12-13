@@ -22,8 +22,28 @@ unset_propagated_clock [all_clocks]
 # growth of the macro width in whole sites, so that other NBITS keep the same alignment. Never
 # narrower than for 5 bits: the channel (switch, comparator, logic buffers) needs that width
 # (with 3 bits and the boundary moved in, the buffers cannot be legalized).
-set dig_to_ana [expr 451.92 + max(0, ceil(($cdac_W - 429.48)/$track - 1e-9))*$track]
-set X [expr $dig_to_ana + 114.52]
+# Std-cell area of the channel (comparator, logic buffers) and of the digital part
+proc saradc_cell_area {pattern} {
+  set a 0.0
+  foreach inst [$::block getInsts] {
+    set m [$inst getMaster]
+    if {[string match $pattern [$inst getName]] && [string match "${::TECH}_*" [$m getName]]} {
+      set a [expr $a + [::ord::dbu_to_microns [$m getWidth]]*[::ord::dbu_to_microns [$m getHeight]]]
+    }
+  }
+  return $a
+}
+if {$TECH == "sg13g2f"} {
+  set dig_to_ana [expr 451.92 + max(0, ceil(($cdac_W - 429.48)/$track - 1e-9))*$track]
+  set X [expr $dig_to_ana + 114.52]
+} else {
+  # Other technologies: just after the macro, but with at least the row length per channel
+  # cell area of the 5-bit sg13g2 layout (433.56 um of rows of 6.12 um for 10811.8 um2), plus
+  # 15 % (sg13g2 is at its limit there: 3 bits did not legalize with less)
+  set chan_len [expr 1.15 * 433.56*6.12/10811.8 * [saradc_cell_area analog/*] / $row]
+  set dig_to_ana [expr max([saradc_ceil_grid $margin $macro_grid] + $cdac_W + 6*$track, $margin + $chan_len)]
+  set dig_to_ana [expr $margin + ceil(($dig_to_ana - $margin)/$track - 1e-9)*$track]
+}
 set corex [expr $margin]
 set corey [expr $margin]
 
@@ -51,6 +71,13 @@ set band_l_uy [expr $band_l_y + $row*$nrow_hl_sw]
 set cdacl_y [saradc_ceil_grid $band_l_uy $macro_grid]
 set cdacl_uy [expr $cdacl_y + $cdac_H]
 set Y [expr [saradc_ceil_row $cdacl_uy] + $margin]
+if {$TECH != "sg13g2f"} {
+  # The digital column with the cell density of sg13g2 (114.52 um wide for 2563.5 um2 of
+  # cells over a core 373.32 um high), and at least 20 rows wide for its placement box
+  set dig_w [expr 114.52*373.32/2563.5 * [saradc_cell_area digital/*] / ($Y - 2*$margin)]
+  set dig_w [expr max($dig_w, 3*$margin + 21*$row)]
+  set X [expr $dig_to_ana + ceil($dig_w/$track - 1e-9)*$track]
+}
 # Origin of the first CDAC unit (as posx_cdach in the flat flow)
 set posx_cdach [expr $cdac_x + $cdac_posx_cdac]
 set cdacx_h $cdac_cdacx
@@ -125,21 +152,25 @@ global_connect
 ####################################
 ## Power planning
 ####################################
-define_pdn_grid -name stdcell_core_grid -starts_with POWER -voltage_domain CORE -pins "TopMetal1 Metal5"
-define_pdn_grid -name stdcell_analog_grid -starts_with POWER -voltage_domain ANALOG -pins "TopMetal1 Metal5"
-add_pdn_connect -grid stdcell_core_grid -layers "Metal5 TopMetal1"
-add_pdn_connect -grid stdcell_analog_grid -layers "Metal5 TopMetal1"
-add_pdn_stripe -grid stdcell_core_grid -layer Metal1 -width 0.3 -followpins -extend_to_core_ring
-add_pdn_stripe -grid stdcell_analog_grid -layer Metal1 -width 0.3 -followpins -extend_to_core_ring
+# The ring on tech_pwr_h (horizontal) and tech_pwr_v (vertical): TopMetal1 and Metal5 in sg13g2
+set pwr_h $tech_pwr_h
+set pwr_v $tech_pwr_v
+set pwr_v_py [::ord::dbu_to_microns [[$tech findLayer $pwr_v] getPitchY]]
+define_pdn_grid -name stdcell_core_grid -starts_with POWER -voltage_domain CORE -pins "$pwr_h $pwr_v"
+define_pdn_grid -name stdcell_analog_grid -starts_with POWER -voltage_domain ANALOG -pins "$pwr_h $pwr_v"
+add_pdn_connect -grid stdcell_core_grid -layers "$pwr_v $pwr_h"
+add_pdn_connect -grid stdcell_analog_grid -layers "$pwr_v $pwr_h"
+add_pdn_stripe -grid stdcell_core_grid -layer $metal1 -width $tech_rail_w -followpins -extend_to_core_ring
+add_pdn_stripe -grid stdcell_analog_grid -layer $metal1 -width $tech_rail_w -followpins -extend_to_core_ring
 # NOTE: The vertical Metal5 straps of the analog grid of the flat flow are not
 # drawn: they crossed the arrays (now the macros) without connecting there.
-add_pdn_connect -grid stdcell_core_grid -layers "Metal1 Metal5"
-add_pdn_connect -grid stdcell_analog_grid -layers "Metal1 Metal5"
-add_pdn_connect -grid stdcell_analog_grid -layers "Metal1 TopMetal1"
-add_pdn_ring -grid stdcell_core_grid -layers "TopMetal1 Metal5" -widths "3.2 3.0" -spacings "1.64 1.64" \
-    -core_offset "$metal5_py $metal5_py" -starts_with GROUND -allow_out_of_die
-add_pdn_ring -grid stdcell_analog_grid -layers "TopMetal1 Metal5" -widths "3.2 3.0" -spacings "1.64 1.64" \
-    -core_offset "$metal5_py $metal5_py" -starts_with GROUND -allow_out_of_die
+add_pdn_connect -grid stdcell_core_grid -layers "$metal1 $pwr_v"
+add_pdn_connect -grid stdcell_analog_grid -layers "$metal1 $pwr_v"
+add_pdn_connect -grid stdcell_analog_grid -layers "$metal1 $pwr_h"
+add_pdn_ring -grid stdcell_core_grid -layers "$pwr_h $pwr_v" -widths $tech_ring_w -spacings $tech_ring_s \
+    -core_offset "$pwr_v_py $pwr_v_py" -starts_with GROUND -allow_out_of_die
+add_pdn_ring -grid stdcell_analog_grid -layers "$pwr_h $pwr_v" -widths $tech_ring_w -spacings $tech_ring_s \
+    -core_offset "$pwr_v_py $pwr_v_py" -starts_with GROUND -allow_out_of_die
 pdngen
 
 ####################################
@@ -156,6 +187,22 @@ saradc_vdd_vss_stripes $posx_cdach $cdacx_h $nx_h $cdacl_uy $Y $saradc_tap AVDD 
 set ret_poscmp [pos_stdcell_comp $cmp_x $posy_sw analog/cmp]
 set compx [lindex $ret_poscmp 0]
 set compy [lindex $ret_poscmp 1]
+if {$TECH != "sg13g2f"} {
+  # The supply stripes of the columns cross the comparator cells and block their pins (with
+  # the wider cells of the other technologies the router cannot always reach them): cut them
+  # over the comparator, one spacing and one track around its cells
+  set cb {}
+  foreach inst [filter_by_regex {^analog/cmp\.} [$::block getInsts]] {
+    set b [$inst getBBox]
+    set cb [expr {$cb == {} ? [list [$b xMin] [$b yMin] [$b xMax] [$b yMax]] :
+      [list [expr min([lindex $cb 0], [$b xMin])] [expr min([lindex $cb 1], [$b yMin])] \
+            [expr max([lindex $cb 2], [$b xMax])] [expr max([lindex $cb 3], [$b yMax])]]}]
+  }
+  set d [expr $metal2_s + $metal2_px]
+  set cb [list [expr [ord::dbu_to_microns [lindex $cb 0]] - $d] [expr [ord::dbu_to_microns [lindex $cb 1]] - $d] \
+               [expr [ord::dbu_to_microns [lindex $cb 2]] + $d] [expr [ord::dbu_to_microns [lindex $cb 3]] + $d]]
+  puts "\[top\] supply stripes cut over the comparator ($cb): [saradc_cut_swires {AVDD VSS} $metal2 $cb] shapes"
+}
 
 puts "\[Routing\] Trace horizontal stripes for connecting VREFH, VIN, VIP for down, and VREFL, VIN, VIP for up"
 set midoff [expr $metal3_s+$metal3_py]
@@ -205,16 +252,21 @@ add_stripe_over_area {analog/VOUTH analog/VOUTL VIN VIP} $metal4 vertical \
   $wthird $sthird 100 0 "$x1 $y1 $x2 $y2"
 
 # Trace a long-ass AVDD, VDD, and VSS stripe to connect the two domains
-setAddStripeMode -stacked_via_top_layer TopMetal1 -stacked_via_bottom_layer $metal5
-add_stripe_over_area {AVDD VDD VSS} TopMetal1 horizontal \
-  3.2 1.64 100 0 "0 $posy_sw $X [expr $posy_sw + 4*3.2 + 3*1.64]"
+set pwr_w [lindex $tech_ring_w 0]
+set pwr_s [lindex $tech_ring_s 0]
+setAddStripeMode -stacked_via_top_layer $pwr_h -stacked_via_bottom_layer $pwr_v
+add_stripe_over_area {AVDD VDD VSS} $pwr_h horizontal \
+  $pwr_w $pwr_s 100 0 "0 $posy_sw $X [expr $posy_sw + 4*$pwr_w + 3*$pwr_s]"
 setAddStripeMode -reset
 
 # Put the main clock buffer near the digital domain
-saradc_place_inst -name "analog/buflogic.conv.smpcs.clkbuf.impl" -location "[expr $dig_to_ana-$sizetap-21.76] $posy_sw" -orientation R0 -status LOCKED
+# (it ends at the end cap of the row: dig_to_ana - sizetap)
+set clkbuf "analog/buflogic.conv.smpcs.clkbuf.impl"
+set clkbuf_w [::ord::dbu_to_microns [[[$::block findInst $clkbuf] getMaster] getWidth]]
+saradc_place_inst -name $clkbuf -location "[expr $dig_to_ana-$sizetap-$clkbuf_w] $posy_sw" -orientation R0 -status LOCKED
 
 ## Tapcell insertion
-tapcell -distance 40 -endcap_master "$TAPCells" -tapcell_master "$TAPCells"
+tapcell -distance $tech_tap_distance -endcap_master "$TAPCells" -tapcell_master "$TAPCells"
 
 add_global_connection -net AVDD -inst_pattern analog/buflogic.* -pin_pattern {^vdd$} -power
 add_global_connection -net VSS -inst_pattern analog/buflogic.* -pin_pattern {^vss$} -ground
@@ -236,7 +288,7 @@ foreach blockage [$::block getBlockages] {
   odb::dbBlockage_destroy $blockage
 }
 
-place_pins -hor_layers Metal4 -ver_layers Metal3 \
+place_pins {*}[saradc_pin_layers $metal4 $metal3] \
   -exclude top:* -exclude left:* -exclude bottom:*
 
 # NOTE: It diverges (GPL-0305) in every OpenROAD version tried, and leaves the
@@ -259,6 +311,9 @@ if { [catch {global_placement -skip_initial_place -density 0.82} errmsg] } {
 }
 
 set_placement_padding -global -right 0 -left 0
+# Displacement of the later legalizations (after CTS and the repair): the default for sg13g2,
+# as the first one for the others, whose rows are fuller of taps (tech_tap_distance)
+set dpl_disp [expr {$TECH == "sg13g2f" ? {} : {-max_displacement {500 100}}}]
 set_placement_padding -masters $DIODECells -left 2
 
 detailed_placement -max_displacement [subst { "500" "100" }] {*}[saradc_dpl_args]
@@ -271,26 +326,10 @@ if { [catch {check_placement -verbose} errmsg] } {
 ####################################
 # CTS
 ####################################
-set_global_routing_layer_adjustment Metal1-Metal5 0.05
-set_routing_layers -signal Metal1-Metal5 -clock Metal1-Metal5
-
-# correlateRC.py gcd,ibex,aes,jpeg,chameleon,riscv32i,chameleon_hier
-# cap units pf/um
-set_layer_rc -layer Metal1    -capacitance 3.49E-05 -resistance 0.135e-03
-set_layer_rc -layer Metal2    -capacitance 1.81E-05 -resistance 0.103e-03
-set_layer_rc -layer Metal3    -capacitance 2.14962E-04 -resistance 0.103e-03
-set_layer_rc -layer Metal4    -capacitance 1.48128E-04 -resistance 0.103e-03
-set_layer_rc -layer Metal5    -capacitance 1.54087E-04 -resistance 0.103e-03
-set_layer_rc -layer TopMetal1 -capacitance 1.54087E-04 -resistance 0.021e-03
-set_layer_rc -layer TopMetal2 -capacitance 1.54087E-04 -resistance 0.0145e-03
-set_layer_rc -via Via1    -resistance 2.0E-3
-set_layer_rc -via Via2    -resistance 2.0E-3
-set_layer_rc -via Via3    -resistance 2.0E-3
-set_layer_rc -via Via4    -resistance 2.0E-3
-set_layer_rc -via TopVia1 -resistance 0.4E-3
-set_layer_rc -via TopVia2 -resistance 0.22E-3
-set_wire_rc -signal -layer Metal2
-set_wire_rc -clock  -layer Metal5
+set_global_routing_layer_adjustment $route_layers 0.05
+set_routing_layers -signal $route_layers -clock $route_layers
+# Parasitics (pnr/tcl/tech/<TECH>.tcl, or the RC of the tech LEF)
+saradc_set_rc
 
 estimate_parasitics -placement
 repair_clock_inverters
@@ -300,7 +339,7 @@ estimate_parasitics -placement
 repair_clock_nets -max_wire_length 0
 estimate_parasitics -placement
 
-detailed_placement {*}[saradc_dpl_args]
+detailed_placement {*}$dpl_disp {*}[saradc_dpl_args]
 optimize_mirroring
 if { [catch {check_placement -verbose} errmsg] } {
   puts stderr $errmsg
@@ -328,7 +367,7 @@ if { [catch {repair_design -verbose} errmsg] } {
   puts "Repair design failed, but is ignored on purpose"
 }
 global_route -start_incremental -allow_congestion
-detailed_placement {*}[saradc_dpl_args]
+detailed_placement {*}$dpl_disp {*}[saradc_dpl_args]
 global_route -end_incremental -allow_congestion -congestion_report_file $PNR_REP/${TOP}_congestion_post_repair_design.rpt
 
 if { [catch {repair_timing -verbose -setup_margin 0 -repair_tns 100} errmsg] } {
@@ -336,7 +375,7 @@ if { [catch {repair_timing -verbose -setup_margin 0 -repair_tns 100} errmsg] } {
   puts "Repair timing failed, but is ignored on purpose"
 }
 global_route -start_incremental -allow_congestion
-detailed_placement {*}[saradc_dpl_args]
+detailed_placement {*}$dpl_disp {*}[saradc_dpl_args]
 global_route -end_incremental -allow_congestion -congestion_report_file $PNR_REP/${TOP}_congestion_post_repair_timing.rpt
 estimate_parasitics -global_routing
 
@@ -358,7 +397,7 @@ global_connect
 ###############################################
 # Detail routing
 ###############################################
-set_thread_count 10
+set_thread_count [expr {[info exists ::env(NUM_THREADS)] ? $::env(NUM_THREADS) : 4}]
 detailed_route -output_drc $PNR_REP/${TOP}.drc \
   -output_maze $PNR_REP/${TOP}_maze.log \
   -droute_end_iter 64 -verbose 1 -drc_report_iter_step 5
@@ -367,6 +406,7 @@ detailed_route -output_drc $PNR_REP/${TOP}.drc \
 ## Write out final files
 #################################################
 saradc_signal_nets {AVDD VDD VSS}
+saradc_drop_empty_swires
 write_db $PNR_OUT/${TOP}.odb
 write_verilog $PNR_OUT/${TOP}.v
 write_verilog -include_pwr_gnd $PNR_OUT/${TOP}_pg.v

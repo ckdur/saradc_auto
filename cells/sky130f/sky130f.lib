@@ -37,7 +37,7 @@ library (sky130f) {
   }
   power_lut_template (energy_template_6x6) {
     variable_1 : total_output_net_capacitance;
-    variable_2 : input_net_transition;
+    variable_2 : input_transition_time;
     index_1 ( \
       "1000.000000, 1001.000000, 1002.000000, 1003.000000, 1004.000000, 1005.000000" \
     );
@@ -45,6 +45,7 @@ library (sky130f) {
       "1000.000000, 1001.000000, 1002.000000, 1003.000000, 1004.000000, 1005.000000" \
     );
   }
+  default_max_transition : 3.2;
   lu_table_template (hold_template_1x6) {
     variable_1 : related_pin_transition;
     variable_2 : constrained_pin_transition;
@@ -97,6 +98,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!i)";
       timing () {
         related_pin : "i";
@@ -223,6 +225,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!i)";
       timing () {
         related_pin : "i";
@@ -349,6 +352,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!i)";
       timing () {
         related_pin : "i";
@@ -475,6 +479,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(i)";
       timing () {
         related_pin : "i";
@@ -601,6 +606,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(i)";
       timing () {
         related_pin : "i";
@@ -727,6 +733,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(i)";
       timing () {
         related_pin : "i";
@@ -853,6 +860,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(i)";
       timing () {
         related_pin : "i";
@@ -979,6 +987,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(i)";
       timing () {
         related_pin : "i";
@@ -1105,6 +1114,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(i)";
       timing () {
         related_pin : "i";
@@ -1231,6 +1241,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(i)";
       timing () {
         related_pin : "i";
@@ -1363,6 +1374,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!a1)|(!a2)";
       timing () {
         related_pin : "a1";
@@ -1598,6 +1610,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!a1)|(!a2)";
       timing () {
         related_pin : "a1";
@@ -1839,6 +1852,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!a1)|(!a2)|(!a3)";
       timing () {
         related_pin : "a1";
@@ -2177,6 +2191,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!a1&!a2)";
       timing () {
         related_pin : "a1";
@@ -2418,6 +2433,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!a1&!a2&!a3)";
       timing () {
         related_pin : "a1";
@@ -2756,6 +2772,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(a1&a2)";
       timing () {
         related_pin : "a1";
@@ -2991,6 +3008,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(a1&a2)";
       timing () {
         related_pin : "a1";
@@ -3226,6 +3244,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(a1|a2)";
       timing () {
         related_pin : "a1";
@@ -3467,6 +3486,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(a1&a2) | (b)";
       timing () {
         related_pin : "a1";
@@ -3811,6 +3831,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(a1&b) | (a2&b)";
       timing () {
         related_pin : "a1";
@@ -4155,6 +4176,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!a1&!b) | (!a2&!b)";
       timing () {
         related_pin : "a1";
@@ -4499,6 +4521,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!a1&!a2) | (!b)";
       timing () {
         related_pin : "a1";
@@ -4849,6 +4872,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(!a1&!a2) | (!b) | (!c)";
       timing () {
         related_pin : "a1";
@@ -5290,6 +5314,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(a1&!a2) | (!a1&a2)";
       timing () {
         related_pin : "a1";
@@ -5661,6 +5686,7 @@ library (sky130f) {
     }
     pin (zn) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(a1&a2) | (!a1&!a2)";
       timing () {
         related_pin : "a1";
@@ -6038,6 +6064,7 @@ library (sky130f) {
     }
     pin (z) {
       direction : output;
+      max_capacitance : 1.6;
       function : "(i0&!s) | (i1&s)";
       timing () {
         related_pin : "i0";
@@ -6503,6 +6530,7 @@ library (sky130f) {
     }
     pin (q) {
       direction : output;
+      max_capacitance : 1.6;
       function : "ds";
       timing () {
         related_pin : "cp";
@@ -6697,6 +6725,7 @@ library (sky130f) {
     }
     pin (q) {
       direction : output;
+      max_capacitance : 1.6;
       function : "ds";
       timing () {
         related_pin : "cp";

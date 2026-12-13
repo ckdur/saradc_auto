@@ -11,10 +11,13 @@ import os
 
 errors = 0
 
-# Load technology file
-tech = pya.Technology()
-tech.load(tech_file)
-layoutOptions = tech.load_layout_options
+# Load technology file (none: default options, the layers come from the layer map)
+if len(tech_file) > 0:
+    tech = pya.Technology()
+    tech.load(tech_file)
+    layoutOptions = tech.load_layout_options
+else:
+    layoutOptions = pya.LoadLayoutOptions()
 if len(layer_map) > 0:
     layoutOptions.lefdef_config.map_file = layer_map
 

@@ -133,6 +133,32 @@ def copy_into(dst, src_ly, src_name, new_name, keep=None):
     return c
 
 
+
+def stretch(ly, cell, cut_um, dx_um):
+    """Widens the cell by dx_um at x = cut_um: what is right of the cut moves right, the shapes that
+    cross the cut are extended (diffusion, wells, implants, rails); labels right of the cut move."""
+    cut, dx, big = int(round(cut_um / ly.dbu)), int(round(dx_um / ly.dbu)), 10 ** 9
+    for li in ly.layer_indexes():
+        sh = cell.shapes(li)
+        labels = []
+        for t in sh.each():
+            if t.is_text():
+                labels.append(t.text)
+        r = pya.Region(sh).merged()
+        left = r & pya.Region(pya.Box(-big, -big, cut, big))
+        right = (r & pya.Region(pya.Box(cut, -big, big, big))).moved(dx, 0)
+        ext = pya.Region()
+        for pl in (r & pya.Region(pya.Box(cut, -big, cut + 1, big))).each():
+            bb = pl.bbox()
+            ext.insert(pya.Box(cut, bb.bottom, cut + dx, bb.top))
+        sh.clear()
+        sh.insert((left + right + ext).merged())
+        for tx in labels:
+            if tx.x >= cut:
+                tx = tx.dup()
+                tx.x = tx.x + dx
+            sh.insert(tx)
+
 # ---------------------------------------------------------------------------- LEF writer
 
 def nets_of(ly, cell):
@@ -177,8 +203,10 @@ def lef_macro(ly, cell, name, ports, cls, site, bodies=False):
     byname = {}
     for net in allnets:
         for n in net.name.split(",") if net.name else []:
-            byname.setdefault(n, []).append(net)
+            # the fixed layouts (fillers, taps) label the rails VDD/VSS, the others vdd/vss
+            byname.setdefault(n.lower(), []).append(net)
     pin_nets = set()
+    pin_obs = {}   # the shapes of the supply pins, when tech["obs_supply_pins"]: the router must not cross them
     s = []
     s.append("MACRO {}\n  CLASS {} ;\n  FOREIGN {} ;\n  ORIGIN 0.000 0.000 ;\n".format(name, cls, name))
     s.append("  SIZE {:.3f} BY {:.3f} ;\n  SYMMETRY X Y R90 ;\n".format(bb.width() * dbu, bb.height() * dbu))
@@ -210,6 +238,10 @@ def lef_macro(ly, cell, name, ports, cls, site, bodies=False):
             s.append("    ANTENNAGATEAREA {:.6f} ;\n".format(ga * a2))
         if u == "SIGNAL" and d != "INPUT" and da:
             s.append("    ANTENNADIFFAREA {:.6f} ;\n".format(da * a2))
+        if bodies and u != "SIGNAL" and T.get("obs_supply_pins"):
+            for lname, r in geo.items():
+                pin_obs.setdefault(lname, pya.Region())
+                pin_obs[lname] += r
         if any(not r.is_empty() for r in geo.values()):
             s.append("    PORT\n")
             for lname, r in geo.items():
@@ -230,6 +262,9 @@ def lef_macro(ly, cell, name, ports, cls, site, bodies=False):
                 continue
             obs.setdefault(c["lef"], pya.Region())
             obs[c["lef"]] += l2n.shapes_of_net(net, lay[k], True)
+    for lname, r in pin_obs.items():
+        obs.setdefault(lname, pya.Region())
+        obs[lname] += r
     if any(not r.is_empty() for r in obs.values()):
         s.append("  OBS\n")
         for lname, r in obs.items():
@@ -313,6 +348,12 @@ for name, (base, ports, bodies) in ADC.items():
     out_ly.dbu = 0.001
     keep = T["nopower_keep"] if name.endswith("_NOPOWER") else None
     c = copy_into(out_ly, ly, base, name, keep)
+    if name in T.get("stretch", {}):
+        stretch(out_ly, c, *T["stretch"][name])
+    for key, x1, y1, x2, y2 in T.get("add_rects", {}).get(name, []):
+        # extra shapes (um, of the cell after the stretch), e.g. a landing for the router on a pin
+        c.shapes(L(out_ly, T["conductors"][key]["gds"])).insert(
+            pya.Box(*[int(round(v / out_ly.dbu)) for v in (x1, y1, x2, y2)]))
     out_ly.write(os.path.join(OUT, name + ".gds"))
     open(os.path.join(OUT, name + ".lef"), "w").write(
         LEF_HEAD + lef_macro(out_ly, c, name, ports, "BLOCK", None, bodies) + "END LIBRARY\n")

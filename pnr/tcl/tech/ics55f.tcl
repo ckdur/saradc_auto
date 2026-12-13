@@ -1,0 +1,17 @@
+##############################################################################
+## PnR settings of ics55f (ICsprout 55, 1P6M: MET1-MET5, T4M2, RDL). Sourced by
+## setup.tcl; what is not set here is derived from the tech LEF (pnr/tcl/tech/README.md).
+##############################################################################
+# T4M2 (thick, vertical) takes the role of TopMetal1; RDL is not used
+set tech_metals {MET1 MET2 MET3 MET4 MET5 T4M2 RDL}
+set tech_pwr_h MET5
+set tech_pwr_v T4M2
+# LU_S_2_NTAP/PTAP: 35 um at most from a pickup
+set tech_tap_distance 35
+# The enclosure of the MET1 via rule (0.04 0) is along the vertical, across the horizontal MET1:
+# the pad of a stack on a pin is as wide as the pin (switch: zn and i are 0.09 apart)
+set tech_via_swap_enc {MET1}
+# Tracks between the switches of a group / between the groups: the 12 switches of a unit (0.8 um each)
+# must fit in the 12 um of the three caps (the sg13g2 values 2 and 8 need 16.4 um and overlap the taps)
+set tech_sw_spc 1
+set tech_sw_spcend 1

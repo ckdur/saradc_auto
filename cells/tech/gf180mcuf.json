@@ -17,5 +17,6 @@
   "nopower_keep": [[21, 0], [31, 0], [32, 0], [0, 0]],
   "nmos": ["nfet_03v3"],
   "pmos": ["pfet_03v3"],
+  "lefdef_map": "/usr/local/share/OpenPDKs/gf180mcuD/libs.tech/klayout/tech/gf180mcu.map",
   "techlef": "$PDK_ROOT/gf180mcuD/libs.ref/gf180mcu_fd_sc_mcu7t5v0/techlef/gf180mcu_fd_sc_mcu7t5v0__nom.tlef"
 }

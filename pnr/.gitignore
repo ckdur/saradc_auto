@@ -4,3 +4,5 @@
 !tcl/
 !tcl/*
 
+!tcl/tech/
+!tcl/tech/*

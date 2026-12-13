@@ -4,8 +4,9 @@ proc pos_sw_wtap {x y path capw tapcap nsw} {
   global metal1_py
   global saradc_fill_nopower
   global dbu
-  set spc 2
-  set spcend 8
+  # Tracks between the switches / between the groups (a tech may need less when its switch is wide)
+  set spc [expr {[info exists ::tech_sw_spc] ? $::tech_sw_spc : 2}]
+  set spcend [expr {[info exists ::tech_sw_spcend] ? $::tech_sw_spcend : 8}]
   set tap_lib [[::ord::get_db] findLib $tapcap]
   set tap_master [$tap_lib findMaster $tapcap]
   set sizetap [expr 1.0*[$tap_master getWidth] / $dbu]
@@ -14,6 +15,7 @@ proc pos_sw_wtap {x y path capw tapcap nsw} {
   set swsizex [expr 1.0*[$sw_master getWidth] / $dbu]
   set totalsizex [expr 4*$nsw*$swsizex + (3*$spc*$nsw + $spcend*($nsw-1))*$track]
   set stpx [expr $x+($capw - $totalsizex)/2.0]
+  if {[info exists ::tech_sw_spc]} { set stpx [expr $x+$track*floor(($capw - $totalsizex)/2.0/$track+1e-6)] }
   set px $stpx
   set py $y
   set mir R0
@@ -375,13 +377,15 @@ proc pos_cdac_unit {x y path ind pw ph} {
   # Positioning of the switch
   # TODO: We are assuming 12 implementations
   set nsw 3
-  set spc 2
-  set spcend 8
+  # Tracks between the switches / between the groups (a tech may need less when its switch is wide)
+  set spc [expr {[info exists ::tech_sw_spc] ? $::tech_sw_spc : 2}]
+  set spcend [expr {[info exists ::tech_sw_spcend] ? $::tech_sw_spcend : 8}]
   set sw_lib [[::ord::get_db] findLib "SARADC_CELL_INVX0_ASSW"]
   set sw_master [$sw_lib findMaster "SARADC_CELL_INVX0_ASSW"]
   set swsizex [expr 1.0*[$sw_master getWidth] / $dbu]
   set totalsizex [expr 4*$nsw*$swsizex + (3*$spc*$nsw + $spcend*($nsw-1))*$track]
   set stpx [expr $x+(($capx-$x) - $totalsizex)/2.0]
+  if {[info exists ::tech_sw_spc]} { set stpx [expr $x+$track*floor((($capx-$x) - $totalsizex)/2.0/$track+1e-6)] }
   set px $stpx
   set py [expr $capy + $metal1_py*$ntrack_capsw]
   

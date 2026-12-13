@@ -3,157 +3,157 @@
 module ics55f_INVD1(i, z);
   input i;
   output z;
-  assign z = (~i);
+  assign z = ~i;
 endmodule
 
 module ics55f_INVD6(i, zn);
   input i;
   output zn;
-  assign zn = (~i);
+  assign zn = ~i;
 endmodule
 
 module ics55f_INVD8(i, zn);
   input i;
   output zn;
-  assign zn = (~i);
+  assign zn = ~i;
 endmodule
 
 module ics55f_BUFFD0(i, z);
   input i;
   output z;
-  assign z = (i);
+  assign z = i;
 endmodule
 
 module ics55f_BUFFD1(i, z);
   input i;
   output z;
-  assign z = (i);
+  assign z = i;
 endmodule
 
 module ics55f_BUFFD2(i, z);
   input i;
   output z;
-  assign z = (i);
+  assign z = i;
 endmodule
 
 module ics55f_BUFFD4(i, z);
   input i;
   output z;
-  assign z = (i);
+  assign z = i;
 endmodule
 
 module ics55f_BUFFD8(i, z);
   input i;
   output z;
-  assign z = (i);
+  assign z = i;
 endmodule
 
 module ics55f_BUFFD16(i, z);
   input i;
   output z;
-  assign z = (i);
+  assign z = i;
 endmodule
 
 module ics55f_DEL4(i, z);
   input i;
   output z;
-  assign z = (i);
+  assign z = i;
 endmodule
 
 module ics55f_ND2D1(a1, a2, zn);
   input a1, a2;
   output zn;
-  assign zn = (~a1)|(~a2);
+  assign zn = ~a1 | ~a2;
 endmodule
 
 module ics55f_ND2D2(a1, a2, zn);
   input a1, a2;
   output zn;
-  assign zn = (~a1)|(~a2);
+  assign zn = ~a1 | ~a2;
 endmodule
 
 module ics55f_ND3D1(a1, a2, a3, zn);
   input a1, a2, a3;
   output zn;
-  assign zn = (~a1)|(~a2)|(~a3);
+  assign zn = ~a1 | ~a2 | ~a3;
 endmodule
 
 module ics55f_NR2D1(a1, a2, zn);
   input a1, a2;
   output zn;
-  assign zn = (~a1&~a2);
+  assign zn = ~a1 & ~a2;
 endmodule
 
 module ics55f_NR3D4(a1, a2, a3, zn);
   input a1, a2, a3;
   output zn;
-  assign zn = (~a1&~a2&~a3);
+  assign zn = ~a1 & ~a2 & ~a3;
 endmodule
 
 module ics55f_AN2D1(a1, a2, z);
   input a1, a2;
   output z;
-  assign z = (a1&a2);
+  assign z = a1 & a2;
 endmodule
 
 module ics55f_AN2D4(a1, a2, z);
   input a1, a2;
   output z;
-  assign z = (a1&a2);
+  assign z = a1 & a2;
 endmodule
 
 module ics55f_OR2D1(a1, a2, z);
   input a1, a2;
   output z;
-  assign z = (a1|a2);
+  assign z = a1 | a2;
 endmodule
 
 module ics55f_AO21D1(a1, a2, b, z);
   input a1, a2, b;
   output z;
-  assign z = (a1&a2) | (b);
+  assign z = (a1 & a2) | b;
 endmodule
 
 module ics55f_OA21D1(a1, a2, b, z);
   input a1, a2, b;
   output z;
-  assign z = (a1&b) | (a2&b);
+  assign z = (a1 & b) | (a2 & b);
 endmodule
 
 module ics55f_AOI21D1(a1, a2, b, zn);
   input a1, a2, b;
   output zn;
-  assign zn = (~a1&~b) | (~a2&~b);
+  assign zn = (~a1 & ~b) | (~a2 & ~b);
 endmodule
 
 module ics55f_OAI21D1(a1, a2, b, zn);
   input a1, a2, b;
   output zn;
-  assign zn = (~a1&~a2) | (~b);
+  assign zn = ~b | (~a1 & ~a2);
 endmodule
 
 module ics55f_OAI211D4(a1, a2, b, c, zn);
   input a1, a2, b, c;
   output zn;
-  assign zn = (~a1&~a2) | (~b) | (~c);
+  assign zn = ~b | ~c | (~a1 & ~a2);
 endmodule
 
 module ics55f_XOR2D1(a1, a2, z);
   input a1, a2;
   output z;
-  assign z = (a1&~a2) | (~a1&a2);
+  assign z = (~a1 & a2) | (~a2 & a1);
 endmodule
 
 module ics55f_XNR2D1(a1, a2, zn);
   input a1, a2;
   output zn;
-  assign zn = (a1&a2) | (~a1&~a2);
+  assign zn = (~a1 & ~a2) | (a1 & a2);
 endmodule
 
 module ics55f_MUX2D1(i0, i1, s, z);
   input i0, i1, s;
   output z;
-  assign z = (i0&~s) | (i1&s);
+  assign z = (~s & i0) | (i1 & s);
 endmodule
 
 module ics55f_DFQD1(d, cp, q);

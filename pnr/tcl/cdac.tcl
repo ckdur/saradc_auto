@@ -14,13 +14,13 @@
 ##############################################################################
 source $env(PNR_DIR)/tcl/setup.tcl
 
-# Empty margin around the array (cell rails go 0.15 um over the cell edges).
-# The origin of the array is then off the macro grid by the same amount.
-set mgn [expr $macro_grid - 1.8]
+# Empty margin around the array (tech_cdac_mgn, setup.tcl; sg13g2: the cell rails go 0.15 um
+# over the cell edges, and the origin of the array is off the macro grid by the same amount)
+set mgn $tech_cdac_mgn
 set strip {VOUTH VOUTL VREF VIP VIN}
-# The bus that joins the columns: Metal3 stripes of this width and spacing
-set busw 0.4
-set buss 0.4
+# The bus that joins the columns: Metal3 stripes of this width and spacing (sg13g2: 0.4, 0.4)
+set busw [expr 2*$metal3_w]
+set buss [expr max($busw, $metal3_s)]
 set bush [expr [llength $strip]*($busw+$buss) + $buss]
 
 ####################################
@@ -36,6 +36,9 @@ set posy_cdac $mgn
 set cdac_pattern [expr {$nbits <= 5 ? "nested" : "circle"}]
 if {[info exists env(CDAC_PATTERN)]} {
   set cdac_pattern $env(CDAC_PATTERN)
+}
+if {$cdac_pattern == "circle" && $tech_metal6_shared} {
+  error "The circle pattern (NBITS > 5) needs a sixth metal for the bridges; $TECH has five"
 }
 puts "\[cdac\] pattern $cdac_pattern"
 set pattern {}
@@ -100,7 +103,7 @@ saradc_global_fill VDD VSS
 global_connect
 
 define_pdn_grid -name cdac_grid -starts_with POWER
-add_pdn_stripe -grid cdac_grid -layer Metal1 -width 0.3 -followpins
+add_pdn_stripe -grid cdac_grid -layer $metal1 -width $tech_rail_w -followpins
 pdngen
 
 ####################################
@@ -156,8 +159,8 @@ if {$cdac_pattern == "circle"} {
     set x2 [expr $posx_cdac + ($nx_2+1)*$cdacx]
     set offset [expr $cdacx/2 - (2*$wforth+$sforth)/2]
     set area "$x1 $y1 $x2 $y2"
-    setAddStripeMode -stacked_via_top_layer TopMetal1 -stacked_via_bottom_layer $metal5
-    add_stripe_over_area $VSH_FL_4 TopMetal1 vertical $wforth $sforth $cdacx $offset $area
+    setAddStripeMode -stacked_via_top_layer $metal6 -stacked_via_bottom_layer $metal5
+    add_stripe_over_area $VSH_FL_4 $metal6 vertical $wforth $sforth $cdacx $offset $area
   }
   setAddStripeMode -reset
 }
@@ -177,7 +180,7 @@ for {set i 0} {$i <= $nx} {incr i} {
   set xc [expr $posx_cdac + $i*$cdacx]
   lappend excl -exclude top:[expr max(0, $xc - $sizetap - 1)]-[expr min($W, $xc + $sizetap + 1)]
 }
-place_pins -hor_layers $metal2 -ver_layers $metal3 \
+place_pins {*}[saradc_pin_layers $metal2 $metal3] \
   -exclude left:* -exclude right:* -exclude bottom:* {*}$excl
 
 ####################################
@@ -197,23 +200,24 @@ global_connect
 ####################################
 ## Routing of the controls and ties
 ####################################
-set_global_routing_layer_adjustment Metal1-Metal5 0.05
-set_routing_layers -signal Metal1-Metal5 -clock Metal1-Metal5
+set_global_routing_layer_adjustment $route_layers 0.05
+set_routing_layers -signal $route_layers -clock $route_layers
 set_macro_extension 0
 pin_access
 if { [catch {global_route -allow_congestion -congestion_iterations 50 -verbose -congestion_report_file $PNR_REP/${TOP}_congestion.rpt} errmsg] } {
   puts stderr $errmsg
   puts "Global routing failed with congestions, but is ignored on purpose"
 }
-set_thread_count 10
+set_thread_count [expr {[info exists ::env(NUM_THREADS)] ? $::env(NUM_THREADS) : 4}]
 detailed_route -output_drc $PNR_REP/${TOP}.drc \
   -output_maze $PNR_REP/${TOP}_maze.log \
-  -droute_end_iter 64 -verbose 1 -drc_report_iter_step 5
+  -droute_end_iter [expr {[info exists ::env(DROUTE_ITERS)] ? $::env(DROUTE_ITERS) : 64}] -verbose 1 -drc_report_iter_step 5
 
 #################################################
 ## Write out final files
 #################################################
 saradc_signal_nets {VDD VSS}
+saradc_drop_empty_swires
 write_db $PNR_OUT/${TOP}.odb
 write_verilog $PNR_OUT/${TOP}.v
 write_verilog -include_pwr_gnd $PNR_OUT/${TOP}_pg.v

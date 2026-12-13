@@ -9,7 +9,9 @@ writes <out>/<tech>.lib and <out>/<tech>.v. The library header is the one of the
 with the library named <tech>, plus the table templates (lu_table_template etc.) of the other files
 (each lctime file only has the ones of its own cell: the flip-flops add setup/hold/recovery/removal). The template of lctime has a placeholder area: the area of each cell
 is its SIZE in <lef> (the LEF of cells/<tech>). lctime writes `clear : "0"` and `preset : "0"` in the
-ff group of the flip-flops without them; these lines are dropped.
+ff group of the flip-flops without them; these lines are dropped. Output pins get a
+max_capacitance, the largest load they were characterized at, and the library a
+default_max_transition, the largest input slew.
 
 The verilog models (for gate-level simulation) come from the liberty: `function` of the
 combinational outputs, and the `ff` group (clocked_on, next_state, clear, preset) of the
@@ -102,6 +104,27 @@ def verilog_module(name, body):
     return s + "endmodule\n\n"
 
 
+def add_max_capacitance(body):
+    """Gives each output pin without one a max_capacitance: the largest load of its
+    tables (index_1 of cell_rise: lctime's delay templates have variable_1 =
+    total_output_net_capacitance), so that the tables are not extrapolated (CTS and the
+    repair need it)."""
+    out, pos = [], 0
+    for head, pbody, end in groups(body):
+        m = re.match(r"pin\s*\(", head)
+        if not m or attr(pbody, "direction") != "output" or "max_capacitance" in pbody:
+            continue
+        loads = re.search(r'cell_rise\s*\([^)]*\)\s*\{.*?index_1\s*\(\s*\\?\s*"([^"]*)"', pbody, re.S)
+        if not loads:
+            continue
+        cmax = max(float(v) for v in loads.group(1).split(","))
+        start = end - len(pbody) - 1
+        ins = re.search(r"direction\s*:\s*output\s*;", body[start:end]).end() + start
+        out.append(body[pos:ins] + "\n      max_capacitance : {:g};".format(cmax))
+        pos = ins
+    return "".join(out) + body[pos:]
+
+
 def lef_areas(path):
     areas, name = {}, None
     for line in open(path):
@@ -135,6 +158,7 @@ def main():
                     if re.match(r"\w*_template\s*\(", thead):
                         templates.setdefault(re.sub(r"\s+", "", thead), (thead, tbody))
                 body = re.sub(r"\n\s*(clear|preset)\s*:\s*\"0\"\s*;", "", body)
+                body = add_max_capacitance(body)
                 if name not in areas:
                     sys.exit("{} is not in {}".format(name, lef))
                 body = re.sub(r"(\barea\s*:\s*)[\d.]+", r"\g<1>{:.4f}".format(areas[name]), body, count=1)
@@ -143,6 +167,20 @@ def main():
     if header is None:
         sys.exit("No liberty files for {} in {}".format(tech, src))
     have = {re.sub(r"\s+", "", h) for h, _, _ in groups(header)}
+    # lctime writes input_net_transition on the power templates too; the axis of the power
+    # tables is input_transition_time (OpenSTA rejects the other one, STA-0226)
+    def power_axis(m):
+        return m.group(0).replace("input_net_transition", "input_transition_time")
+    header = re.sub(r"power_lut_template\s*\([^)]*\)\s*\{[^}]*\}", power_axis, header)
+    templates = {k: (h, re.sub(r"input_net_transition", "input_transition_time", b)
+                     if h.startswith("power_lut_template") else b) for k, (h, b) in templates.items()}
+    # The largest input slew characterized, as the default max transition (CTS needs one)
+    if "default_max_transition" not in header:
+        slews = [float(v) for b in blocks for m in re.finditer(
+            r'cell_rise\s*\([^)]*\)\s*\{.*?index_2\s*\(\s*\\?\s*"([^"]*)"', b, re.S)
+            for v in m.group(1).split(",")]
+        if slews:
+            header = header.rstrip() + "\n  default_max_transition : {:g};\n".format(max(slews))
     header = header.rstrip() + "\n" + "".join("  {} {{{}}}\n".format(h, b)
                                              for k, (h, b) in templates.items() if k not in have)
     with open(os.path.join(out, tech + ".lib"), "w") as f:

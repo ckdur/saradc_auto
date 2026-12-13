@@ -19,7 +19,7 @@ gets it as `CELLS_DIR` (cells/settings.tcl lists the files). Every technology ha
 | `sg13g2f` | IHP sg13g2 | `sg13_lv_nmos/pmos`, L 0.13 | 0.34 x 6.12 | 1.70 / 12.24 x 6.12 | taped out |
 | `sky130f` | sky130A | `sky130_fd_pr__nfet/pfet_01v8`, L 0.15 | 0.36 x 6.12 | 1.80 / 13.68 x 6.12 | clean / match |
 | `gf180mcuf` | gf180mcuD | `nfet_03v3/pfet_03v3` (3.3 V), L 0.28 | 0.56 x 7.84 | 2.24 / 15.68 x 7.84 | clean / match |
-| `ics55f` | ICsprout 55 | `nm1p2/pm1p2_svt_lp` (1.2 V SVT), L 0.06 | 0.2 x 3.2 | 1.00 / 6.60 x 3.2 | clean (translated deck) / no deck |
+| `ics55f` | ICsprout 55 | `nm1p2/pm1p2_svt_lp` (1.2 V SVT), L 0.06 | 0.2 x 2.4 | 0.80 / 4.00 x 2.4 | clean (translated deck) / match (translated deck, tapless) |
 
 `sg13g2f` holds the cells of the taped-out chip: they are kept as they are, with their own
 Makefile (`cells/sg13g2f/Makefile`, LVS with `lvs/sg13g2_custom.lvs`).
@@ -35,6 +35,26 @@ make -C $STDCELL_GEN -f Makefile.sky130f -j8 PYTHON3=$STDCELL_GEN/.venv/bin/pyth
 make -C cells TECH=sky130f                              # cells/sky130f
 make -C cells TECH=sky130f check                        # DRC/LVS of the ADC cells, cells/sky130f/reports
 ```
+
+`make -C cells TECH=<t> regen` does all of the above from the sources (stdcell-gen layouts and
+liberty with at most `JOBS=4` processes, then the ADC cells) and writes `cells/<t>/SOURCES`: the
+commit of stdcell-gen (marked `(modified)` if its tree has changes), of icsprout55-pdk for ics55f,
+and a hash of `tech/<t>.json`. The files of `cells/<t>` in the repository are that result. The
+checks (`check`) use stdcell-gen's `test/float/check_cell.sh`, which needs its `vdd`/`vss` tapless
+names and the waiver of FRAME_R_1/SR_CORNER_1 (die-level rules): commit them there.
+
+The ADC cells are not stdcell-gen cells, they are derived here, with these options of
+`tech/<TECH>.json` (all optional, only ics55f uses them):
+- `stretch`: `{"<ADC cell>": [x, dx]}`, widens the cell by `dx` um at `x` (everything right of the cut
+  moves, the shapes crossing it are extended). ics55f: the switch is 0.8 um wide, not 0.6, so that a
+  via of the router (MET1 pad 0.10 um) fits between its `zn` and `i` pins (MET1 spacing 0.09 um, tracks
+  on a 0.2 um pitch).
+- `obs_supply_pins`: the shapes of the supply pins of the ADC cells also go in the LEF as OBS, because
+  the router does not treat `USE POWER` pins of the switch (`zn`, tied to a plate) as obstacles.
+- `max_via_pad`: `tools/narrow_vias.py` drops the VIA1 variants of the tech LEF with a MET1 pad wider
+  than this in x.
+The PnR side is `tech_via_swap_enc` in `pnr/tcl/tech/ics55f.tcl` (pad of the stacked vias of the
+CDAC wiring as wide as the pin).
 
 - `tools/build_cells.py` (KLayout): copies the cells, renames them, derives the ADC cells, and writes
   the netlists, the blackboxes and the LEFs. The LEF is written from the layout, not with magic
@@ -61,5 +81,6 @@ of them, and its gate-level simulation with `<TECH>.v` gives the same testbench 
 RTL (after the reset). The RTL wrappers (`SARADC_CELL_*`) map to these cells in
 `rtl/cell_def/<TECH>.v`, and the synthesis (`make -C syn all hier TECH=<t>`) gives the same analog
 netlists as sg13g2f, in `syn/outputs_<TECH>` (each technology has its own `outputs_<TECH>` and
-`reports_<TECH>` in syn, pnr and signoff; sg13g2f keeps `outputs`). Not done yet for the new technologies: the PnR (layers, tracks and the CDAC
-wiring are still sg13g2), signoff and simulation.
+`reports_<TECH>` in syn, pnr and signoff; sg13g2f keeps `outputs`). The PnR settings are in `pnr/tcl/tech/` (README there);
+the PnR runs for every technology, its DRC is not clean yet (CLAUDE.md). Not done yet: LVS and
+simulation.

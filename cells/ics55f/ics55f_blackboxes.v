@@ -20,105 +20,105 @@ module SARADC_CELL_INVX0_ASSW(vnw, vpw, vdd, vss, i, zn);
 endmodule
 
 (* blackbox *)
-module ics55f_INVD1(z, vdd, vss, i);
+module ics55f_INVD1(z, VDD, VSS, i);
     input i;
     output z;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_INVD6(i, vdd, vss, zn);
+module ics55f_INVD6(i, VDD, VSS, zn);
     input i;
     output zn;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_INVD8(i, vdd, vss, zn);
+module ics55f_INVD8(i, VDD, VSS, zn);
     input i;
     output zn;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_BUFFD0(i, vdd, vss, z);
+module ics55f_BUFFD0(i, VDD, VSS, z);
     input i;
     output z;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_BUFFD2(i, vdd, vss, z);
+module ics55f_BUFFD2(i, VDD, VSS, z);
     input i;
     output z;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_BUFFD4(i, vdd, vss, z);
+module ics55f_BUFFD4(i, VDD, VSS, z);
     input i;
     output z;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_BUFFD8(i, vdd, vss, z);
+module ics55f_BUFFD8(i, VDD, VSS, z);
     input i;
     output z;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_BUFFD16(i, vdd, vss, z);
+module ics55f_BUFFD16(i, VDD, VSS, z);
     input i;
     output z;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_DEL4(i, vdd, vss, z);
+module ics55f_DEL4(i, VDD, VSS, z);
     input i;
     output z;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_ND2D2(a1, a2, vdd, vss, zn);
+module ics55f_ND2D2(a1, a2, VDD, VSS, zn);
     input a1, a2;
     output zn;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_NR3D4(a1, a2, a3, vdd, vss, zn);
+module ics55f_NR3D4(a1, a2, a3, VDD, VSS, zn);
     input a1, a2, a3;
     output zn;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_AN2D4(a1, a2, vdd, vss, z);
+module ics55f_AN2D4(a1, a2, VDD, VSS, z);
     input a1, a2;
     output z;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_OAI211D4(a1, a2, b, c, vdd, vss, zn);
+module ics55f_OAI211D4(a1, a2, b, c, VDD, VSS, zn);
     input a1, a2, b, c;
     output zn;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_TIEH(vdd, vss, z);
+module ics55f_TIEH(VDD, VSS, z);
     output z;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 
 (* blackbox *)
-module ics55f_TIEL(vdd, vss, zn);
+module ics55f_TIEL(VDD, VSS, zn);
     output zn;
-    inout vdd, vss;
+    inout VDD, VSS;
 endmodule
 

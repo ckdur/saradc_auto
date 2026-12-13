@@ -652,7 +652,9 @@ proc create_stripes_vdd_vss {x y sizex nx abssizey tapcap netvdd netvss w} {
   
   set offset [expr $sizetap/2.0 - $w/2.0 + $sizetap]
   setAddStripeMode -ignore_nondefault_domains true
-  setAddStripeMode -orthogonal_only true -stacked_via_top_layer TopMetal1 -stacked_via_bottom_layer $metal1
+  # The top of the via stacks: metal6 of pnr/tcl/setup.tcl (TopMetal1 in this flow)
+  set top_via [expr {[info exists ::metal6] ? $::metal6 : "TopMetal1"}]
+  setAddStripeMode -orthogonal_only true -stacked_via_top_layer $top_via -stacked_via_bottom_layer $metal1
   add_stripe_over_area [list $netvdd] $metal2 vertical $w 0.0 $sizex $offset $area
   #addStripe -nets $netvdd -layer $metal2 -direction vertical \
   #  -width $w -spacing 0.0 -set_to_set_distance $sizex \

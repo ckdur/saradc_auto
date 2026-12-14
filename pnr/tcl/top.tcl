@@ -245,6 +245,11 @@ route_vouts_comp [expr $posy_sw-5*$row] [expr $posy_sw+5.5*$row] analog/cmp
 # A third one just for the switch. Only VOUTH and VOUTL
 set x1 [expr $posx_sw]
 set x2 [expr $x1 + 4*$wthird + 3*$sthird]
+if {$TECH != "sg13g2f"} {
+  # add_stripe_over_area drops a stripe that ends past the area: with the rounding of 4w+3s the last
+  # one (VIP, which joins the VIP stripes of the two bands) was lost
+  set x2 [expr $x2 + 0.001]
+}
 set y1 [expr $band_h_y + $midoff]
 set y2 [expr $band_l_uy - $midoff]
 setAddStripeMode -orthogonal_only true
@@ -254,10 +259,44 @@ add_stripe_over_area {analog/VOUTH analog/VOUTL VIN VIP} $metal4 vertical \
 # Trace a long-ass AVDD, VDD, and VSS stripe to connect the two domains
 set pwr_w [lindex $tech_ring_w 0]
 set pwr_s [lindex $tech_ring_s 0]
-setAddStripeMode -stacked_via_top_layer $pwr_h -stacked_via_bottom_layer $pwr_v
+set pwr_y $posy_sw
+if {$TECH != "sg13g2f"} {
+  # pwr_h is also the layer of the pads of the via stacks from the vertical supply stripes down to
+  # the MET1 rails of every row: a stripe over a rail of another supply shorts the two (and cutting
+  # those vias leaves the rails of the band floating). One stripe per row, between the rails, clear of
+  # the MET5 pads of the stacks (0.4 um tall: T4V2 0.36 + enclosure)
+  set pwr_s 0.8
+  set pwr_w [expr $row - $pwr_s]
+  set pwr_y [expr $posy_sw + $pwr_s/2]
+}
+# over the whole width of the rings (they may be outside the die): the stripes join the rings
+set pwr_x0 0
+set pwr_x1 $X
+if {$TECH != "sg13g2f"} {
+  foreach n {AVDD VDD VSS} {
+    foreach sw [[$::block findNet $n] getSWires] {
+      foreach b [$sw getWires] {
+        if {![$b isVia] && [[$b getTechLayer] getName] == $pwr_v} {
+          set pwr_x0 [expr min($pwr_x0, [ord::dbu_to_microns [$b xMin]])]
+          set pwr_x1 [expr max($pwr_x1, [ord::dbu_to_microns [$b xMax]])]
+        }
+      }
+    }
+  }
+}
+# the stack between the two supply layers, bottom to top by routing level (in ics55 the vertical T4M2 is
+# above the horizontal MET5; with them swapped the stack is empty and the stripes get no vias)
+if {[[$::tech findLayer $pwr_h] getRoutingLevel] > [[$::tech findLayer $pwr_v] getRoutingLevel]} {
+  setAddStripeMode -stacked_via_top_layer $pwr_h -stacked_via_bottom_layer $pwr_v
+} else {
+  setAddStripeMode -stacked_via_top_layer $pwr_v -stacked_via_bottom_layer $pwr_h
+}
 add_stripe_over_area {AVDD VDD VSS} $pwr_h horizontal \
-  $pwr_w $pwr_s 100 0 "0 $posy_sw $X [expr $posy_sw + 4*$pwr_w + 3*$pwr_s]"
+  $pwr_w $pwr_s 100 0 "$pwr_x0 $pwr_y $pwr_x1 [expr $pwr_y + 4*$pwr_w + 3*$pwr_s]"
 setAddStripeMode -reset
+if {$TECH != "sg13g2f"} {
+  puts "\[top\] vias of a supply on the long stripes of the others: [saradc_cut_foreign_vias {AVDD VDD VSS} $pwr_h] cut"
+}
 
 # Put the main clock buffer near the digital domain
 # (it ends at the end cap of the row: dig_to_ana - sizetap)

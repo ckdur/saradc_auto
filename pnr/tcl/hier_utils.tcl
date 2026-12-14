@@ -146,6 +146,48 @@ proc saradc_cut_swires {nets layer bbox} {
   return $ncut
 }
 
+# The via stacks of the vertical supply stripes down to the rail rows land on the horizontal
+# stripes of the other supplies, where those cross a row (shorts between AVDD, VDD, VSS): destroy
+# the vias of each net whose centre is inside a stripe of another net of $nets on $layer
+proc saradc_cut_foreign_vias {nets layer} {
+  set lo [$::tech findLayer $layer]
+  set strips {}
+  foreach netname $nets {
+    set net [$::block findNet $netname]
+    if {$net == "NULL"} { continue }
+    foreach sw [$net getSWires] {
+      foreach box [$sw getWires] {
+        if {![$box isVia] && [$box getTechLayer] == $lo && ([$box xMax]-[$box xMin]) > 10*([$box yMax]-[$box yMin])} {
+          lappend strips [list $netname [$box yMin] [$box yMax] [$box xMin] [$box xMax]]
+        }
+      }
+    }
+  }
+  set n 0
+  # margin: the pads of the stack (the T4V2 pad on MET5 is 0.4 um tall) plus the spacing
+  set m [ord::microns_to_dbu 0.25]
+  foreach netname $nets {
+    set net [$::block findNet $netname]
+    if {$net == "NULL"} { continue }
+    foreach sw [$net getSWires] {
+      foreach box [$sw getWires] {
+        if {![$box isVia]} { continue }
+        set yc [expr {([$box yMin]+[$box yMax])/2}]
+        set xc [expr {([$box xMin]+[$box xMax])/2}]
+        foreach s $strips {
+          lassign $s sn y1 y2 x1 x2
+          if {$sn != $netname && $yc >= $y1 - $m && $yc <= $y2 + $m && $xc >= $x1 && $xc <= $x2} {
+            odb::dbSBox_destroy $box
+            incr n
+            break
+          }
+        }
+      }
+    }
+  }
+  return $n
+}
+
 # Arguments of place_pins for two layers, each given as the horizontal or the
 # vertical one by its preferred direction in the tech LEF
 proc saradc_pin_layers {a b} {

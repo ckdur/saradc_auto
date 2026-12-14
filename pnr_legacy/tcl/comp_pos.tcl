@@ -124,6 +124,13 @@ proc route_vouts_comp {ya1 ya2 path} {
 
     set up_ipin_shapes [$up_a2_obj getGeometries]
     lassign [lindex $up_ipin_shapes 0] up_ipin_layer_obj up_ipin_obj
+    # start from a {$metal1} shape (in ics55f the first geometry of the pin is POLY, taller than the pad)
+    foreach up_s $up_ipin_shapes {
+      if {[[lindex $up_s 0] getName] == $metal1} {
+        lassign $up_s up_ipin_layer_obj up_ipin_obj
+        break
+      }
+    }
     foreach up_ipin_layer_shape $up_ipin_shapes {
       lassign $up_ipin_layer_shape up_ipin_layer up_ipin_shape
       set dx [$up_ipin_shape dx]
@@ -145,6 +152,13 @@ proc route_vouts_comp {ya1 ya2 path} {
 
     set dw_ipin_shapes [$dw_a2_obj getGeometries]
     lassign [lindex $dw_ipin_shapes 0] dw_ipin_layer_obj dw_ipin_obj
+    # start from a {$metal1} shape (in ics55f the first geometry of the pin is POLY, taller than the pad)
+    foreach dw_s $dw_ipin_shapes {
+      if {[[lindex $dw_s 0] getName] == $metal1} {
+        lassign $dw_s dw_ipin_layer_obj dw_ipin_obj
+        break
+      }
+    }
     foreach dw_ipin_layer_shape $dw_ipin_shapes {
       lassign $dw_ipin_layer_shape dw_ipin_layer dw_ipin_shape
       set dx [$dw_ipin_shape dx]

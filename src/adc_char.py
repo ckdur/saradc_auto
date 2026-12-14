@@ -132,7 +132,8 @@ vgnd gnd 0 DC 0
 """
 
 
-MOS_MODELS = ("sg13_lv_nmos", "sg13_lv_pmos", "sg13_hv_nmos", "sg13_hv_pmos")
+MOS_MODELS = ("sg13_lv_nmos", "sg13_lv_pmos", "sg13_hv_nmos", "sg13_hv_pmos",
+              "nm1p2_svt_lp", "pm1p2_svt_lp")  # ics55: subcircuits of the PDK model wrappers
 
 
 GEOM = ("as", "ad", "ps", "pd")  # Junction area/perimeter: linear in the junction charges
@@ -232,9 +233,12 @@ def flatten(files, top, dst):
         nmap = dict(zip(pins, nodes))
         nm = lambda n: nmap.get(n, n if n.lower() in ("0", "gnd") else prefix + n)
         for tok in body:
-            if tok[0][0] in "Xx":
+            if tok[0][0] in "XxMm":
                 args = [t for t in tok[1:] if "=" not in t and not t.startswith("$")]
                 model = args[-1]
+                if tok[0][0] in "Mm":
+                    # a CDL MOS (the ics55 cells): an instance of the model subcircuit
+                    tok = ["X" + tok[0]] + tok[1:]
                 if model.lower() in subs:
                     expand(model, [nm(n) for n in args[:-1]], prefix + tok[0] + ".")
                     continue

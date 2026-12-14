@@ -16,7 +16,7 @@ import os
 import re
 from collections import defaultdict
 
-MOS_MODELS = ('sg13_lv_nmos', 'sg13_lv_pmos', 'sg13_hv_nmos', 'sg13_hv_pmos')
+MOS_MODELS = ('sg13_lv_nmos', 'sg13_lv_pmos', 'sg13_hv_nmos', 'sg13_hv_pmos', 'nm1p2_svt_lp', 'pm1p2_svt_lp')
 
 
 def lines_of(path):
@@ -67,7 +67,8 @@ def emit_piece(path, tag, netmap, out, gnd):
         k = tok[0][0].upper()
         if tok[0].startswith('.'):
             continue
-        if k == 'M':
+        if k == 'M' or (k == 'X' and len(tok) > 5 and tok[5].lower() in MOS_MODELS):
+            # M: kpex 0.3 (sg13g2); X: kpex 0.11 writes the MOS as instances of the model subcircuits
             nm += 1
             par = ' '.join(t.lower() for t in tok[6:])
             out.append(f'X{tag}{tok[0][1:].replace("$", "")} {" ".join(net(n) for n in tok[1:5])} {tok[5]} {par}')
@@ -169,6 +170,17 @@ def main():
         f.write('\n'.join(out) + '\n.ends\n')
     for k, (m, c) in stats.items():
         print(f'{k}: {m} MOS, {c} C')
+    # A MOS bulk on a net local to a piece is a well cut off from its tap by the cuts of the grid
+    # (the float cells have no well contacts of their own, the tap cells tie the wells): it floats
+    floating = defaultdict(float)
+    for line in out:
+        tok = line.split()
+        if tok[0][0] == 'X' and len(tok) > 5 and tok[5].lower() in MOS_MODELS and '$' in tok[4]:
+            par = {p.split('=')[0]: p.split('=')[1] for p in tok[6:] if '=' in p}
+            floating[tok[4]] += spice_num(par.get('w', '0')) * spice_num(par.get('m', '1'))
+    for n, w in sorted(floating.items()):
+        print(f'WARNING: MOS bulk on the piece-local net {n} ({w * 1e6:.2f} um of W): a well without a tap '
+              f'in its piece, move the cuts')
     print(f'wrote {a.out}')
     if a.check:
         check(out, a.check)

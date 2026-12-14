@@ -10,6 +10,8 @@ simulation are in `sim/pex/`. All commands run from the root of `saradc_auto` af
 | `clip.py` | (used by `split.py`) clips one window of the GDS and labels every DEF net segment inside it | `<piece>.gds`, `<piece>.gds.nets` |
 | `platewires.py` | geometric attribution of the DAC plate couplings to VOUTH/VOUTL from the DEF (layer, facing length per gap, overlaps); see `docs/dac_wiring.md` | stdout, `--json` |
 | `nomacro.py`, `hier_pex.sh` | the top without the macros; the whole hierarchical extraction of one layout variant | `pex/outputs/{cdac,top}_<tag>/` |
+| `hier_pex_ics55.sh`, `clip_ics55.py`, `split.py --tech ics55f` | the same for ics55f (kpex 0.11, technology of icsprout55-pdk/kpex); see "ics55f" below | `pex/outputs_ics55f/{cdac,top}/`, `sim/outputs_ics55f/pex/` |
+| `swires2wires.py`, `rcx_ics55.tcl` | OpenRCX test of an ics55f DEF (special wires converted to regular ones) | |
 | `relabel.py` | copies the cell pin texts (L/2) to the text datatype (L/25) that the IHP LVS reads | |
 | `magic/` | `magic_pex.sh`: magic extraction of the whole layout, netgen LVS, `pex2xyce.py` | `pex/outputs/magic/` |
 | `kpex_full/` | `kpex.sh`: the kpex 2.5D runs on the whole flat layout (never finished), `strip_fill.py` | `pex/outputs/kpex_full/` |
@@ -90,6 +92,30 @@ inside the 2.5D engine, single-threaded.
 Grid choice (legacy arrays): the cuts run between tiles (pitch 42.16 um x 21.24 um, H tile rows from y = 18.36,
 L cap rows from 214.2) so that no unit capacitor is cut. The channel (comparator, switches,
 VREF/VIN/VIP stripes, y 153 ... 208) is not extracted yet.
+
+## ics55f (`hier_pex_ics55.sh`, 2026-12-14)
+
+`split.py --tech ics55f`: `clip_ics55.py` (labels MET1..MET5 on datatype 6), then per piece the LVS with
+copies of `icsprout55-pdk/kpex/ics55_kpex.lvs` and `klayout/tech/ics55.lvs` (one thread), and
+`kpex_ics55.py extract --lvsdb ... --2.5D --mode CC --threads 1 --out-netlist <piece>.spice`.
+- kpex 0.11 is not in the venv (0.3): `split.py` copies `klayout_pex` from `/opt/ext/claude-kpex/src`
+  (`KPEX_SRC`) to `pex/outputs/kpexpy` and generates its protobuf modules with protoc (the `pkg/` ones
+  are too old); run with the venv python and that `PYTHONPATH`.
+- Two patches of the copied deck: no `SOFTCHK_SEPARATE_NET` marker device (a well soft-connected to
+  several cut pieces of a rail; kpex cannot write a netlist with it), and no `purge_nets` after the
+  split gate reduction (it removed every device-less net of the piece, e.g. a stripe crossing it,
+  from the LVS database: 1000 um2 of wire missing).
+- The MOS come out as `X ... nm1p2_svt_lp|pm1p2_svt_lp w= l=` (subcircuits of the PDK model wrapper);
+  `stitch.py` and `adc_char.flatten` (CDL `M` lines of the ics55 cells) read them.
+- **Wells:** the logic, switch and cap cells (float cells) have no well contacts of their own; the wells are tied by
+  the tap cells (`ics55f_TAPCELL`, `SARADC_FILLTIE2`), and a well segment needs a tap cell (every 35-70 um in
+  the channel rows) in its own piece, or its bulk floats (`stitch.py` warns: MOS bulk on a piece-local
+  net). Grids: macro xs 0 30.0 58.4 86.4 114.4 144.8, ys 0 20.8 40.0 60.6 (15 pieces); top without the
+  macros xs 0 65.6 135.6 185.0 250.6, ys 0 69.6 98.4 168.0 (12 pieces; the 28 um wide channel pieces
+  of a first try left 3 wells without a tap).
+- Result `sim/outputs_ics55f/pex/SARADC.pex.ckt`: 3384 MOS, 29k C; check against the flat LVS
+  schematic: 577 nets, 0 mismatches, total W 45215.3 um both. Plates per unit (dacpar.py, H = L
+  mirrored): VSH 17.3-18.2 fF, FL 8.8-10.0 fF, plate to the opposite VOUT <= 0.2 fF.
 
 ## Whole-layout extraction (did not give a usable netlist)
 

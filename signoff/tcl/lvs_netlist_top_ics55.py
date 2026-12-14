@@ -40,12 +40,12 @@ for st in re.split(r';\s*\n',sb)[1:]:
     if not m: continue
     head=st.split('+')[0]
     for i,p in re.findall(r'\( (\S+) (\w+) \)',head):
-        if i!='PIN' and i!='*': spins_def.setdefault(un(i),{})[p]=un(m.group(1))
+        if i!='PIN' and i!='*': spins_def.setdefault(un(i),{})[p.lower()]=un(m.group(1))   # std cells: VDD/VSS
 for i,d in spins_def.items():
     for p,n in d.items(): pins.setdefault(i,{}).setdefault(p,n)
-# The supplies of the standard cells: their LEF pins are VDD/VSS (uppercase), which the {^vdd$} rules of
-# global_connect do not match, so they are powered only by the followpin rails: take the net of the MET1
-# followpin under the top / bottom edge of the cell (N: vss at the bottom, vdd at the top; FS flipped)
+# The supplies of the standard cells come from the SPECIALNETS (their LEF pins are VDD/VSS, matched by the
+# {^(vdd|VDD)$} rules of global_connect); a cell missing there (an older DEF, whose rules only matched vdd)
+# gets the net of the MET1 followpin under its top / bottom edge (N: vss at the bottom, vdd at the top; FS flipped)
 fp=[]
 for st in re.split(r';\s*\n',sb)[1:]:
     m=re.match(r'\s*- (\S+)',st)

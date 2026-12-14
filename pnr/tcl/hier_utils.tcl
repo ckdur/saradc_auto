@@ -60,6 +60,20 @@ proc saradc_signal_nets {supplies} {
   }
 }
 
+# Adds the instances whose name matches pattern and that are in no group (e.g. made by the resizer)
+# to the group of the power domain (UPF create_power_domain): the legalizer keeps them in its area.
+proc saradc_group_domain {domain pattern} {
+  set group [$::block findGroup $domain]
+  set n 0
+  foreach inst [$::block getInsts] {
+    if {[$inst getGroup] == "NULL" && [regexp $pattern [$inst getName]]} {
+      $group addInst $inst
+      incr n
+    }
+  }
+  return $n
+}
+
 # Connect the supply pins of the fillers and taps (ADC and standard cells)
 proc saradc_global_fill {vdd vss} {
   global FILLERCells TAPCells
@@ -69,8 +83,8 @@ proc saradc_global_fill {vdd vss} {
       continue
     }
     set name [reEscape [$inst getName]]
-    add_global_connection -net $vdd -inst_pattern $name -pin_pattern {^vdd$} -power
-    add_global_connection -net $vss -inst_pattern $name -pin_pattern {^vss$} -ground
+    add_global_connection -net $vdd -inst_pattern $name -pin_pattern {^(vdd|VDD)$} -power
+    add_global_connection -net $vss -inst_pattern $name -pin_pattern {^(vss|VSS)$} -ground
   }
 }
 

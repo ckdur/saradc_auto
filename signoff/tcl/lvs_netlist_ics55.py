@@ -56,5 +56,5 @@ for c,h in HDR.items():
             x=l.split('$')[0].split()
             m={'VDD':'vdd','VSS':'vss'}
             if c=='SARADC_CELL_INVX16_ASCAP': m={'VDD':'zn','VSS':'zn'}   # the capacitor cell ties its rails to zn
-            for k in (1,2,3,4): x[k]=m.get(x[k],x[k])
+            for k in (1,2,3,4): x[k]=m.get(x[k].upper(),x[k])   # the cell CDLs name them vdd/vss (VDD/VSS before)
             o.write(' '.join(x)+'\n')

@@ -32,13 +32,13 @@ proc do_global_from_areas {} {
         if {[is_inside $or $digcorearea] == 0} {
             # Analog
             # puts "analog for $name in $or"
-            add_global_connection -net AVDD -inst_pattern [reEscape "$name"] -pin_pattern {^vdd$} -power
-            add_global_connection -net VSS -inst_pattern [reEscape "$name"] -pin_pattern {^vss$} -ground
+            add_global_connection -net AVDD -inst_pattern [reEscape "$name"] -pin_pattern {^(vdd|VDD)$} -power
+            add_global_connection -net VSS -inst_pattern [reEscape "$name"] -pin_pattern {^(vss|VSS)$} -ground
         } else {
             # Digital
             # puts "digital for $name in $or"
-            add_global_connection -net VDD -inst_pattern [reEscape "$name"] -pin_pattern {^vdd$} -power
-            add_global_connection -net VSS -inst_pattern [reEscape "$name"] -pin_pattern {^vss$} -ground
+            add_global_connection -net VDD -inst_pattern [reEscape "$name"] -pin_pattern {^(vdd|VDD)$} -power
+            add_global_connection -net VSS -inst_pattern [reEscape "$name"] -pin_pattern {^(vss|VSS)$} -ground
         }
     }
 }

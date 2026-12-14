@@ -89,6 +89,23 @@ def write_subckt(f, name, ports, devs, pininfo=None):
     f.write(".ENDS\n\n")
 
 
+def with_port_names(ports, devs, names):
+    """Ports and device nodes renamed to the LEF pin names (names) where they differ only in case:
+    the ics55 sources call the supplies VDD/VSS, the ADC cell LEFs vdd/vss, and write_cdl maps the
+    LEF pins onto the CDL ports by name (else they stay _unconnected_)."""
+    ren = {p: n for p in ports for n in names if p != n and p.lower() == n.lower()}
+    if not ren:
+        return ports, devs
+    out = []
+    for d in devs:
+        w = d.split()
+        if w and w[0][0].upper() in "MXRCD":
+            w = [ren.get(v, v) for v in w]
+            d = " ".join(w)
+        out.append(d)
+    return [ren.get(p, p) for p in ports], out
+
+
 def with_bodies(devs):
     """Device lines with the bulk (4th node) of the NMOS on vpw and of the PMOS on vnw."""
     out = []
@@ -367,6 +384,7 @@ for name, (base, ports, bodies) in ADC.items():
         n, p, d = read_subckt(srcfile(base, suf))
         if name.endswith("_NOPOWER"):
             p, d = [], []
+        p, d = with_port_names(p, d, [q[0] for q in ports])
         if bodies:
             p, d = p + ["vnw", "vpw"], with_bodies(d)
         with open(os.path.join(OUT, name + ext), "w") as f:

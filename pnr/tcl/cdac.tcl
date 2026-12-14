@@ -80,8 +80,8 @@ saradc_make_tracks
 ####################################
 add_global_connection -net VDD -pin_pattern {nothinghere} -power
 add_global_connection -net VSS -pin_pattern {nothinghere} -ground
-add_global_connection -net VDD -inst_pattern {.*\.tie[hl]\.impl} -pin_pattern {^vdd$} -power
-add_global_connection -net VSS -inst_pattern {.*\.tie[hl]\.impl} -pin_pattern {^vss$} -ground
+add_global_connection -net VDD -inst_pattern {.*\.tie[hl]\.impl} -pin_pattern {^(vdd|VDD)$} -power
+add_global_connection -net VSS -inst_pattern {.*\.tie[hl]\.impl} -pin_pattern {^(vss|VSS)$} -ground
 add_global_connection -net VDD -inst_pattern .* -pin_pattern {^vnw$} -power
 add_global_connection -net VSS -inst_pattern .* -pin_pattern {^vpw$} -ground
 saradc_global_fill VDD VSS

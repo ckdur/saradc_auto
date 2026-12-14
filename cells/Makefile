@@ -30,6 +30,9 @@ FILL1 FILL2 FILL4 FILL8 TAPCELL ANTENNA
 BLACKBOX_CELLS ?= TIEH TIEL INVD1 INVD6 INVD8 OAI211D4 ND2D2 AN2D4 NR3D4 BUFFD0 BUFFD2 BUFFD4 BUFFD8 BUFFD16 DEL4
 ADC_CELLS = SARADC_CELL_INVX0_ASSW SARADC_CELL_INVX16_ASCAP SARADC_FILLTIE2 SARADC_FILL1 SARADC_FILL1_NOPOWER
 
+# make -C cells TECH=<t> builds (all); regen below must not become the default goal
+.DEFAULT_GOAL := all
+
 # Everything from the sources, for TECH other than sg13g2f: the float cells and the liberty of
 # stdcell-gen, then the ADC cells (build), and a stamp of the versions used (SOURCES). The cells in
 # the repository are the result: make -C cells TECH=ics55f regen reproduces them.

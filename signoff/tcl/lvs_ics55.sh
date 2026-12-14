@@ -7,6 +7,9 @@
 # wells as pins vnw/vpw); schematic from lvs_netlist_top_ics55.py.
 set -e
 PNR=$1; GDSD=$2; REP=$3; TOP=${4:-SARADC}
+mkdir -p "$REP"
+# absolute paths: the deck resolves the report against the folder of the input
+PNR=$(cd "$PNR" && pwd); GDSD=$(cd "$GDSD" && pwd); REP=$(cd "$REP" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
 CELLS=$(cd "$HERE/../../cells/ics55f" && pwd)
 ICS55=${ICS55:-$HOME/Documents/SymbioticEDA/ics55/icsprout55-pdk}

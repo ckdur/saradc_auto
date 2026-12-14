@@ -112,8 +112,8 @@ saradc_core_from_rows
 create_blockage -region $sw_region
 
 # Only add the global connection to the digitals
-add_global_connection -net VDD -inst_pattern digital/.* -pin_pattern {^vdd$} -power
-add_global_connection -net VSS -inst_pattern digital/.* -pin_pattern {^vss$} -ground
+add_global_connection -net VDD -inst_pattern digital/.* -pin_pattern {^(vdd|VDD)$} -power
+add_global_connection -net VSS -inst_pattern digital/.* -pin_pattern {^(vss|VSS)$} -ground
 # Just to declare AVDD as a power net
 add_global_connection -net AVDD -pin_pattern {nothinghere} -power
 
@@ -140,8 +140,8 @@ set nrow_sw 1
 
 
 # connect the fillers
-add_global_connection -net AVDD -inst_pattern analog/buflogic.* -pin_pattern {^vdd$} -power
-add_global_connection -net VSS -inst_pattern analog/buflogic.* -pin_pattern {^vss$} -ground
+add_global_connection -net AVDD -inst_pattern analog/buflogic.* -pin_pattern {^(vdd|VDD)$} -power
+add_global_connection -net VSS -inst_pattern analog/buflogic.* -pin_pattern {^(vss|VSS)$} -ground
 add_global_connection -net AVDD -inst_pattern {analog/cdac_[hl]} -pin_pattern {^VDD$} -power
 add_global_connection -net VSS -inst_pattern {analog/cdac_[hl]} -pin_pattern {^VSS$} -ground
 add_global_connection -net AVDD -inst_pattern analog/.* -pin_pattern {^vnw$} -power
@@ -307,8 +307,8 @@ saradc_place_inst -name $clkbuf -location "[expr $dig_to_ana-$sizetap-$clkbuf_w]
 ## Tapcell insertion
 tapcell -distance $tech_tap_distance -endcap_master "$TAPCells" -tapcell_master "$TAPCells"
 
-add_global_connection -net AVDD -inst_pattern analog/buflogic.* -pin_pattern {^vdd$} -power
-add_global_connection -net VSS -inst_pattern analog/buflogic.* -pin_pattern {^vss$} -ground
+add_global_connection -net AVDD -inst_pattern analog/buflogic.* -pin_pattern {^(vdd|VDD)$} -power
+add_global_connection -net VSS -inst_pattern analog/buflogic.* -pin_pattern {^(vss|VSS)$} -ground
 add_global_connection -net AVDD -inst_pattern analog/.* -pin_pattern {^vnw$} -power
 add_global_connection -net VSS -inst_pattern analog/.* -pin_pattern {^vpw$} -ground
 do_global_from_areas
@@ -371,8 +371,25 @@ set_routing_layers -signal $route_layers -clock $route_layers
 saradc_set_rc
 
 estimate_parasitics -placement
-repair_clock_inverters
-clock_tree_synthesis -buf_list $BUFCells -root_buf [lindex $BUFCells 0] -sink_clustering_size 25 -sink_clustering_max_diameter 50 -sink_clustering_enable
+set cts_nets {}
+if {$TECH == "sg13g2f"} {
+  repair_clock_inverters
+} else {
+  # The clock tree is CLK only (the registers and the main clock buffer of the analog part), which is
+  # all the CTS of sg13g2f sees. Otherwise CTS takes the analog control logic behind that buffer as
+  # clock tree (CLKBUF, PRE, CPRE, CCMP, ...): repair_clock_inverters clones the keeper inverters of
+  # the line buffers (lnbuf_*: a BUFFD16 against a cross-coupled INVD8 pair) and rewires them so that
+  # CPRE/CCMP never toggle (the ADC is dead), some clones in the digital rows (VDD instead of AVDD);
+  # without it CTS crashes in those latches. set_disable_timing does not stop either of them.
+  # (-no_insertion_delay: the latency balancing between the CLK and CLK_regs trees crashes)
+  set cts_nets [list -clk_nets CLK -no_insertion_delay]
+  puts "\[top\] repair_clock_inverters skipped, CTS on CLK only"
+}
+clock_tree_synthesis -buf_list $BUFCells -root_buf [lindex $BUFCells 0] -sink_clustering_size 25 -sink_clustering_max_diameter 50 -sink_clustering_enable {*}$cts_nets
+if {$TECH != "sg13g2f"} {
+  # Resizer cells of the analog part, if any, stay in the area of the ANALOG power domain
+  puts "\[top\] analog cells added to the ANALOG domain: [saradc_group_domain ANALOG {^analog/}]"
+}
 set_propagated_clock [all_clocks]
 estimate_parasitics -placement
 repair_clock_nets -max_wire_length 0
@@ -422,12 +439,12 @@ estimate_parasitics -global_routing
 # Fillers
 ###############################################
 filler_placement "$FILLERCells"
-add_global_connection -net VDD -inst_pattern clkbuf.* -pin_pattern {^vdd$} -power
-add_global_connection -net VSS -inst_pattern clkbuf.* -pin_pattern {^vss$} -ground
-add_global_connection -net VDD -inst_pattern clkload.* -pin_pattern {^vdd$} -power
-add_global_connection -net VSS -inst_pattern clkload.* -pin_pattern {^vss$} -ground
-add_global_connection -net AVDD -inst_pattern analog/buflogic.* -pin_pattern {^vdd$} -power
-add_global_connection -net VSS -inst_pattern analog/buflogic.* -pin_pattern {^vss$} -ground
+add_global_connection -net VDD -inst_pattern clkbuf.* -pin_pattern {^(vdd|VDD)$} -power
+add_global_connection -net VSS -inst_pattern clkbuf.* -pin_pattern {^(vss|VSS)$} -ground
+add_global_connection -net VDD -inst_pattern clkload.* -pin_pattern {^(vdd|VDD)$} -power
+add_global_connection -net VSS -inst_pattern clkload.* -pin_pattern {^(vss|VSS)$} -ground
+add_global_connection -net AVDD -inst_pattern analog/buflogic.* -pin_pattern {^(vdd|VDD)$} -power
+add_global_connection -net VSS -inst_pattern analog/buflogic.* -pin_pattern {^(vss|VSS)$} -ground
 add_global_connection -net AVDD -inst_pattern analog/.* -pin_pattern {^vnw$} -power
 add_global_connection -net VSS -inst_pattern analog/.* -pin_pattern {^vpw$} -ground
 do_global_from_areas

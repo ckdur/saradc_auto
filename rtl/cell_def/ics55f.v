@@ -1,6 +1,6 @@
 // Cell definition
 // The definitions come from the standard cell generator (stdcell-gen) for ics55f
-// Float cells (no body connection), cells/ics55f
+// Float cells (no body connection), cells/ics55f; their supply pins are VDD/VSS (upper case)
 
 `define WITH_POWER
 //`define WITH_BODY
@@ -18,7 +18,7 @@ module SARADC_CELL_INVX1(
   // INVX1 -> INVD1
   ics55f_INVD1 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -41,7 +41,7 @@ module SARADC_CELL_INVX6(
   // INVX6 -> INVD6 (TODO)
   ics55f_INVD6 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -64,7 +64,7 @@ module SARADC_CELL_INVX8(
   // INVX8 -> INVD8
   ics55f_INVD8 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -87,7 +87,7 @@ module SARADC_CELL_OAI211X16(
   // OAI211X16 -> OAI211D4 x4
   ics55f_OAI211D4 impl_0(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -96,7 +96,7 @@ module SARADC_CELL_OAI211X16(
   );
   ics55f_OAI211D4 impl_1(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -105,7 +105,7 @@ module SARADC_CELL_OAI211X16(
   );
   ics55f_OAI211D4 impl_2(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -114,7 +114,7 @@ module SARADC_CELL_OAI211X16(
   );
   ics55f_OAI211D4 impl_3(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -137,7 +137,7 @@ module SARADC_CELL_OAI211X4(
   // OAI211X4 -> OAI211D4
   ics55f_OAI211D4 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -160,7 +160,7 @@ module SARADC_CELL_NAND2X2(
   // NAND2X2 -> ND2D2
   ics55f_ND2D2 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -183,7 +183,7 @@ module SARADC_CELL_AND2X4(
   // AND2X4 -> AN2D4
   ics55f_AN2D4 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -206,7 +206,7 @@ module SARADC_CELL_NOR3X4(
   // NOR3X4 -> NR3D4
   ics55f_NR3D4 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -229,7 +229,7 @@ module SARADC_CELL_AND2X16(
   // AND2X16 -> AN2D4
   ics55f_AN2D4 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -252,7 +252,7 @@ module SARADC_CELL_BUFFX0(
   // BUFFX0 -> BUFFD0
   ics55f_BUFFD0 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -275,7 +275,7 @@ module SARADC_CELL_BUFFX2(
   // BUFFX2 -> BUFFD2
   ics55f_BUFFD2 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -298,7 +298,7 @@ module SARADC_CELL_BUFFX4(
   // BUFFX4 -> BUFFD4
   ics55f_BUFFD4 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -321,7 +321,7 @@ module SARADC_CELL_BUFFX8(
   // BUFFX8 -> BUFFD8
   ics55f_BUFFD8 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -344,7 +344,7 @@ module SARADC_CELL_BUFFX16(
   // BUFFX16 -> BUFFD16
   ics55f_BUFFD16 impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -369,7 +369,7 @@ module SARADC_CELL_DEL4X4(
   wire Z1;
   ics55f_DEL4 impl1(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -378,7 +378,7 @@ module SARADC_CELL_DEL4X4(
   );
   ics55f_BUFFD4 impl2(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -402,7 +402,7 @@ module SARADC_CELL_DEL4X2(
   wire Z1;
   ics55f_DEL4 impl1(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -411,7 +411,7 @@ module SARADC_CELL_DEL4X2(
   );
   ics55f_BUFFD2 impl2(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -433,7 +433,7 @@ module SARADC_CELL_TIEH(
   // TIEH -> TIEH
   ics55f_TIEH impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),
@@ -455,7 +455,7 @@ module SARADC_CELL_TIEL(
   // TIEL -> TIEL
   ics55f_TIEL impl(
 `ifdef WITH_POWER
-    .vdd(VDD), .vss(VSS), 
+    .VDD(VDD), .VSS(VSS), 
 `endif
 `ifdef WITH_BODY
     .vnw(VNW), .vpw(VPW),

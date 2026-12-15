@@ -60,6 +60,53 @@ proc saradc_signal_nets {supplies} {
   }
 }
 
+# Collinear ring segments of different nets on a horizontal layer closer than the wide-metal spacing
+# (the larger spacing of the LEF table, or 0.5 um): the right one starts later. Returns the count.
+proc saradc_ring_gaps {layer} {
+  set l [$::tech findLayer $layer]
+  set sp [ord::microns_to_dbu 0.5]
+  foreach s [list [$l getSpacing]] { if {$s > $sp} { set sp $s } }
+  set boxes {}
+  foreach n [$::block getNets] {
+    if {![$n isSpecial]} { continue }
+    foreach sw [$n getSWires] {
+      foreach b [$sw getWires] {
+        if {![$b isVia] && [$b getTechLayer] == $l && [$b getWireShapeType] == "RING" && [$b getDX] > [$b getDY]} {
+          lappend boxes [list $b $sw [$n getName]]
+        }
+      }
+    }
+  }
+  set fix {}
+  foreach a $boxes {
+    foreach c $boxes {
+      lassign $a ba swa na; lassign $c bc swc nc
+      if {$na == $nc || [$ba yMin] != [$bc yMin] || [$ba yMax] != [$bc yMax]} { continue }
+      set gap [expr {[$bc xMin] - [$ba xMax]}]
+      if {$gap >= 0 && $gap < $sp} {
+        lappend fix [list $bc $swc [expr {[$ba xMax] + $sp}] [$bc yMin] [$bc xMax] [$bc yMax]]
+      }
+    }
+  }
+  foreach f $fix {
+    lassign $f bc swc x0 y0 x1 y1
+    # the pins made by pdngen on the ring (-pins) have the same box
+    foreach bt [[$swc getNet] getBTerms] {
+      foreach bp [$bt getBPins] {
+        foreach pb [$bp getBoxes] {
+          if {[$pb getTechLayer] == $l && [$pb xMin] == [$bc xMin] && [$pb yMin] == $y0 && [$pb yMax] == $y1} {
+            odb::dbBox_create $bp $l $x0 $y0 $x1 $y1
+            odb::dbBox_destroy $pb
+          }
+        }
+      }
+    }
+    odb::dbSBox_create $swc $l $x0 $y0 $x1 $y1 RING
+    odb::dbSBox_destroy $bc
+  }
+  return [llength $fix]
+}
+
 # Adds the instances whose name matches pattern and that are in no group (e.g. made by the resizer)
 # to the group of the power domain (UPF create_power_domain): the legalizer keeps them in its area.
 proc saradc_group_domain {domain pattern} {

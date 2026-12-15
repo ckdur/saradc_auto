@@ -24,3 +24,6 @@ set tech_vsh_i_dx -0.065
 set tech_vsh_i_percap 1
 # V1_EN: the via1 (0.09) on the tie-row rail needs 0.04 above and below: rail 0.17 or more (cell rail 0.16)
 set tech_cdac_rail_w 0.18
+# MET5 supply stripes across the channel (top.tcl): 1.4 um, below the 1.5 um of the wide-metal spacing
+# (M5_S_3: 0.5 um, against the DRCFILL pads of the ring via stacks); 0.5 um from the MET5 pads of the rail stacks
+set tech_pwr_stripe_w 1.4

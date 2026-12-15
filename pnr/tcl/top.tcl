@@ -172,6 +172,11 @@ add_pdn_ring -grid stdcell_core_grid -layers "$pwr_h $pwr_v" -widths $tech_ring_
 add_pdn_ring -grid stdcell_analog_grid -layers "$pwr_h $pwr_v" -widths $tech_ring_w -spacings $tech_ring_s \
     -core_offset "$pwr_v_py $pwr_v_py" -starts_with GROUND -allow_out_of_die
 pdngen
+if {$TECH != "sg13g2f"} {
+  # the rings of the two domains share the tracks: where the outer ones meet at the boundary they
+  # are 0.1 um apart (M5_S_2/M5_S_3)
+  puts "\[top\] ring ends trimmed: [saradc_ring_gaps $pwr_h]"
+}
 
 ####################################
 ## ADC Routing
@@ -265,8 +270,8 @@ if {$TECH != "sg13g2f"} {
   # the MET1 rails of every row: a stripe over a rail of another supply shorts the two (and cutting
   # those vias leaves the rails of the band floating). One stripe per row, between the rails, clear of
   # the MET5 pads of the stacks (0.4 um tall: T4V2 0.36 + enclosure)
-  set pwr_s 0.8
-  set pwr_w [expr $row - $pwr_s]
+  set pwr_w [expr {[info exists tech_pwr_stripe_w] ? $tech_pwr_stripe_w : $row - 0.8}]
+  set pwr_s [expr $row - $pwr_w]
   set pwr_y [expr $posy_sw + $pwr_s/2]
 }
 # over the whole width of the rings (they may be outside the die): the stripes join the rings

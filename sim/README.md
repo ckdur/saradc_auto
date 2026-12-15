@@ -120,3 +120,31 @@ an entry in `PEX_LABEL`/`PEX_TAG`/`PEX_FIG`.
 
 The flat schematic for `--check` is the netlist `adc_char.py` flattens (before merging). One
 post-layout conversion takes minutes, so only the static transfer is simulated.
+
+## 5. ics55f (and the other technologies)
+
+`TECH=ics55f python3 src/adc_char.py ...` (or `export TECH=ics55f`) simulates the ics55f layout:
+results in `sim/outputs_ics55f/` (`SIMOUT`). Without `--netlist` it flattens the CDLs of the
+hierarchical PnR (`pnr/outputs_ics55f/SARADC_CDAC.cdl`, `SARADC.cdl`, the cell netlists of
+`cells/ics55f`) into `sim/outputs_ics55f/SARADC.flat.ckt` (24298 -> ~2800 MOS after merging).
+
+- Models: `.lib <icsprout55-pdk>/ngspice/ICsprout_55LLULP1225_V1p1_hsp.lib <corner>` (BSIM4, built into
+  ngspice; `ICS55_PDK_DIR`, default `~/Documents/SymbioticEDA/ics55/icsprout55-pdk`). Corners
+  `tt_mos` (default), `ss_mos`, `ff_mos`, `fnsp_mos`, `snfp_mos`. Defaults: VDD 1.2 V, VREF 0.25/0.75
+  VDD (0.3/0.9 V), VCM VDD/2, 10 MHz (7 clocks per conversion), 25 C.
+- `--temp T` adds `_T<T>` to the result directory (when not 25).
+- `--mismatch SEED`: one Monte Carlo sample of local mismatch. ngspice draws the `agauss` of the
+  model's global `sigma_mis_*` once for all devices, so the run uses a copy of the model wrapper
+  (`<result dir>/models_mismatch/`) where they are instance parameters `smis_a..h` of every MOS, and
+  writes them with random values (seeded) on each instance; a merged instance of m parallel devices
+  gets them divided by sqrt(m). Result directory `..._mm<SEED>`.
+- trtol 1 by default on ics55 (7 elsewhere with ngspice): with 7 a time step can jump over a whole
+  clock edge and a flip-flop of the SAR logic misses its update. The state machine then stops (fewer
+  conversions in the job: adc_char.py reruns those jobs with trtol 1) or a bit comes out wrong (not
+  detectable: ss -40 C gave DNL 0.5 LSB with trtol 7, 0.034 with 1). trtol 1 costs ~1.6x the time.
+- Time with trtol 7: ~29 s per conversion on the schematic, ~63 s on the post-layout netlist (one thread).
+- Results with trtol 1: being simulated (2026-12-15).
+
+Waveforms of a post-layout run (9 conversions, the nodes of the comparator, the plates and the
+control signals) are in `sim/outputs_ics55f/waves/` (made with a copy of the `bench` job that saves
+more nodes, 0.2 ns step).

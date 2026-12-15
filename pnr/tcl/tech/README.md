@@ -21,6 +21,9 @@ shapes. A technology file only names the layers and the rules the LEF does not h
 | `macro_grid` | grid of the macros (their tracks are the ones of the top) | least common multiple of the pitches of metal1 .. metal5 |
 | `saradc_make_tracks` (proc) | the tracks | `make_tracks` of each layer (pitch and offset of the LEF) |
 | `saradc_set_rc` (proc) | the parasitics of the CTS and the repair | the RC of the tech LEF, signal metal2, clock metal5 |
+| `tech_via_swap_enc_vert` | vertical metals whose via enclosure is met along the stripe (no pads sideways) | unset (ics55f: MET2) |
+| `tech_cdac_rail_w` | width of the tie-row followpin rail of the CDAC macro | `tech_rail_w` (ics55f: 0.18) |
+| `tech_pwr_stripe_w` | width of the horizontal supply stripes (AVDD, VDD, VSS) across the channel, one per row between the rails | row height - 0.8 (ics55f: 1.4, below the wide-metal rule) |
 
 `sg13g2f.tcl` sets all of them to the values the chip was made with, so its layout is unchanged.
 
@@ -38,8 +41,16 @@ Derived in top.tcl for the technologies other than sg13g2 (sg13g2 keeps the numb
 - the width of the digital part: the cell density of the sg13g2 one;
 - the later legalizations (after CTS and the repair) get the displacement of the first one;
 - the supply stripes of the CDAC columns are cut over the comparator cells.
+- the supply stripes across the channel are one per row between the followpin rails (a stripe over a
+  rail of another supply shorts it through the pads of the rail via stacks), span the rings, and get
+  their via stack ordered by routing level (`saradc_cut_foreign_vias` is kept as a guard);
+- the collinear ring segments of the two power domains meet at the boundary: `saradc_ring_gaps`
+  trims them to 0.5 um;
+- CTS builds the tree of `CLK` only (`-clk_nets CLK -no_insertion_delay`) and skips
+  `repair_clock_inverters`: behind the main clock buffer of the analog part the control logic
+  (CPRE, CCMP, ...) is not a clock tree, and the repair cloned and rewired the keeper inverters of its
+  line buffers (the ADC stopped converting). Resizer cells of `analog/` join the ANALOG domain group
+  (`saradc_group_domain`), so they stay in the analog rows (AVDD).
 
 With five metals (gf180mcuD) metal6 is metal5: the nested pattern of the CDAC (2 to 5 bits)
 does not use metal6, the circle pattern (more bits, bridges on metal5 and metal6) is refused.
-| `tech_via_swap_enc_vert` | vertical metals whose via enclosure is met along the stripe (no pads sideways) | ics55f MET2 |
-| `tech_cdac_rail_w` | width of the tie-row followpin rail of the CDAC macro (default `tech_rail_w`) | ics55f 0.18 |

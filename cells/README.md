@@ -39,7 +39,8 @@ make -C cells TECH=sky130f check                        # DRC/LVS of the ADC cel
 `make -C cells TECH=<t> regen` does all of the above from the sources (stdcell-gen layouts and
 liberty with at most `JOBS=4` processes, then the ADC cells) and writes `cells/<t>/SOURCES`: the
 commit of stdcell-gen (marked `(modified)` if its tree has changes), of icsprout55-pdk for ics55f,
-and a hash of `tech/<t>.json`. The files of `cells/<t>` in the repository are that result. The
+and a hash of `tech/<t>.json`. The files of `cells/<t>` in the repository are that result. Plain
+`make -C cells TECH=<t>` (the default goal `all`) only rebuilds the ADC cells from what is there. The
 checks (`check`) use stdcell-gen's `test/float/check_cell.sh`, which needs its `vdd`/`vss` tapless
 names and the waiver of FRAME_R_1/SR_CORNER_1 (die-level rules): commit them there.
 
@@ -82,5 +83,12 @@ RTL (after the reset). The RTL wrappers (`SARADC_CELL_*`) map to these cells in
 `rtl/cell_def/<TECH>.v`, and the synthesis (`make -C syn all hier TECH=<t>`) gives the same analog
 netlists as sg13g2f, in `syn/outputs_<TECH>` (each technology has its own `outputs_<TECH>` and
 `reports_<TECH>` in syn, pnr and signoff; sg13g2f keeps `outputs`). The PnR settings are in `pnr/tcl/tech/` (README there);
-the PnR runs for every technology, its DRC is not clean yet (CLAUDE.md). Not done yet: LVS and
-simulation.
+the PnR runs for every technology. ics55f is through signoff (macro DRC clean, LVS match, post-layout
+netlist and simulation: `README.md` "Technologies"); sky130f and gf180mcuf are not DRC clean yet
+(CLAUDE.md).
+
+Supply pin names: the standard cells of stdcell-gen have `VDD`/`VSS` in ics55f (upper case), the
+ADC cells `vdd`/`vss`/`vnw`/`vpw` (lower case, the GDS labels). `build_cells.py` writes the ports and
+nodes of the ADC-cell CDL/CKT in the case of their LEF pins (`with_port_names`), since OpenROAD's
+`write_cdl` matches the pins by name, and the PnR connects both cases (`{^(vdd|VDD)$}`);
+`rtl/cell_def/ics55f.v` instantiates the standard cells with `.VDD/.VSS`.

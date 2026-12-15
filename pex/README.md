@@ -113,9 +113,11 @@ copies of `icsprout55-pdk/kpex/ics55_kpex.lvs` and `klayout/tech/ics55.lvs` (one
   net). Grids: macro xs 0 30.0 58.4 86.4 114.4 144.8, ys 0 20.8 40.0 60.6 (15 pieces); top without the
   macros xs 0 65.6 135.6 185.0 250.6, ys 0 69.6 98.4 168.0 (12 pieces; the 28 um wide channel pieces
   of a first try left 3 wells without a tap).
-- Result `sim/outputs_ics55f/pex/SARADC.pex.ckt`: 3384 MOS, 29k C; check against the flat LVS
-  schematic: 577 nets, 0 mismatches, total W 45215.3 um both. Plates per unit (dacpar.py, H = L
-  mirrored): VSH 17.3-18.2 fF, FL 8.8-10.0 fF, plate to the opposite VOUT <= 0.2 fF.
+- Result `sim/outputs_ics55f/pex/SARADC.pex.ckt` (2026-12-15, final layout: CLK-only CTS, 1.4 um MET5
+  stripes, trimmed ring ends; ~9 min with 4 jobs): 3334 MOS (top 1574, each CDAC half 880), 28157 C;
+  check against the flat LVS schematic: 560 nets, 0 mismatches, total W 44881.3 um both, 0 um2 of
+  wire missing. (The first extraction, 2026-12-14, before the CTS fix: 3384 MOS, 577 nets.) Plates per
+  unit (dacpar.py, H = L mirrored): VSH 17.3-18.2 fF, FL 8.8-10.0 fF, plate to the opposite VOUT <= 0.2 fF.
 
 ## Whole-layout extraction (did not give a usable netlist)
 

@@ -30,17 +30,49 @@ The ADC is assembled from custom cells (`cells/$TECH`, `cells/sg13g2f` for the c
 - PnR: `pnr/tcl/tech/<TECH>.tcl` names the layers (roles metal1..metal6) and the rules the LEF lacks
   (`pnr/tcl/tech/README.md`); sg13g2f.tcl holds the tapeout values (outputs byte-identical). `make -C pnr
   cdac top TECH=<t>` finishes with 0 router violations for all three. `make -C signoff TECH=<t> gds` writes
-  the GDS (layer map cells/<t>/<t>.map); `signoff/tcl/drc_tech.sh` runs the PDK deck. The CDAC macro is not
-  DRC clean yet (2026-11-12): overlapping via stacks of the cap/switch wiring (all), vias off the 5 nm
+  the GDS (layer map cells/<t>/<t>.map); `signoff/tcl/drc_tech.sh` runs the PDK deck. The CDAC macro of
+  sky130f/gf180mcuf is not DRC clean yet (2026-11-12): overlapping via stacks of the cap/switch wiring (all), vias off the 5 nm
   grid (gf180), implant spacing where ADC cells abut (sky130 nsdm.1, ics55 NP/PP), taps too far in the
   array (gf180 DF.13/14). No LVS yet.
-- **ics55f is 12 tracks, 2.4 um high (2026-11-15; cells rebuilt 2026-12-12):** `make -C cells TECH=ics55f` from the
-  12-track stdcell-gen library (switch 0.8 x 2.4 -- widened by `stretch` in cells/tech/ics55f.json so a router via fits between zn and i --, unit cap 4.0 x 2.4, site 0.2 x 2.4; `make -C cells TECH=ics55f regen` reproduces everything and writes cells/ics55f/SOURCES; PnR: `tech_via_swap_enc`, `DROUTE_ITERS`, `NUM_THREADS` default 4); `check`: DRC 0 and LVS match
-  (the PDK's klayout/tech/ics55.lvs, tapless; only the isolated SARADC_FILL1 shows MET1_A_1). stdcell-gen's
-  test/float/check_cell.sh now takes `vdd`/`vss` as tapless power/ground (the GDS labels are lowercase) and waives the
-  die-level FRAME_R_1/SR_CORNER_1 (uncommitted there). Placement/DRC (2026-12-13): `tech_sw_spc`/`tech_sw_spcend` (1/1 for ics55f; the sg13g2 2/8 overlap the taps with the 0.8 um switch), vias on horizontal MET1 rails keep the rule enclosure (stripe.tcl `horiz`); top DRC 10861 -> 441 (`drc_top3`). Macro (2026-12-14, `signoff/reports_ics55f/drc_20`): **DRC clean (only the 5 die-level markers) and LVS match**, router 0 violations. `signoff/tcl/lvs_netlist_ics55.py` builds the schematic from the DEF; deck `ics55.lvs` with `tapless=true tapless_power=VDD tapless_ground=VSS`. Done with: cell changes in cells/tech/ics55f.json (`add_rects`: cap `i` pad, switch `i` stub, rail stubs; `std_add_rects`: TIEH `z` bridge); `tech_sw_znn_dx 0.55`, `tech_vsh_i_dx -0.065`, `tech_vsh_i_percap 1` (saradc_conn.tcl: one VSH MET2 column per cap on its `i` pad, the stub stripes over the rail stubs); `tech_via_swap_enc_vert MET2` (stripe.tcl: the 0.04 MET2 enclosure of the vias goes along the vertical stripes, no sideways pads: removed all M2_S_1); `tech_cdac_rail_w 0.18` (tie-row rail, V1_EN). Moving the stripes/columns further (runs 14, 16, 17) only made it worse. **Top LVS matches** (2026-12-14): `signoff/tcl/lvs_ics55.sh <pnr dir> <gds dir> <report dir> [SARADC_CDAC|SARADC]` (macro: hierarchical, tapless; top: flat, the tap cells tie the wells; schematic of the top from `signoff/tcl/lvs_netlist_top_ics55.py`: standard cells with their wells as pins vnw/vpw, supplies from the DEF connections, the followpin rail only as fallback). **Power pins** (2026-12-14): the ics55f std-cell pins are VDD/VSS, the ADC cells vdd/vss: the global_connect patterns are `{^(vdd|VDD)$}` (pnr/tcl, filler_utils.tcl), rtl/cell_def/ics55f.v connects `.VDD/.VSS`, and the ADC-cell CDL/CKT ports follow the LEF case (build_cells.py `with_port_names`); before, the CDLs left the std-cell supplies unconnected and the old rail-based LVS hid that CTS had put analog cells on VDD. **CTS** (non-sg13g2): `clock_tree_synthesis -clk_nets CLK -no_insertion_delay`, no `repair_clock_inverters`: otherwise CTS takes the analog control behind the main clock buffer as clock tree and repair_clock_inverters clones and rewires the keeper inverters of the line buffers (lnbuf_*), so CPRE/CCMP never toggle (the ADC gave code 31 always) and some clones land in the digital rows; the latency balancing segfaults without -no_insertion_delay. `saradc_group_domain` (hier_utils.tcl) adds resizer cells of analog/ to the ANALOG domain group. The schematic simulation works (`TECH=ics55f python3 src/adc_char.py bench|static`, ics55 models `ICsprout_55LLULP1225_V1p1_hsp.lib tt_mos`, 1.2 V, ~29 s per conversion). Static (2026-12-14, refs 0.3/0.9 V, 10 MHz, `sim/outputs_ics55f/char/`): schematic DNL/INL <= 0.034 LSB (the resolution); post-layout (`--netlist sim/outputs_ics55f/pex/SARADC.pex.ckt`, ~63 s per conversion) LSB +3.5 %, DNL max 0.25 LSB at the MSB transition (+0.12/+0.13 at codes 8/24), INL max 0.21, rms 0.09 LSB (sg13g2 hier: 0.17). Fixed for it in top.tcl (non-sg13g2 only): the long AVDD/VDD/VSS MET5 stripes are 1.6 um, one per row between the rails (a stripe over a rail of another supply shorted VDD and VSS through the 0.4 um T4V2 pads of the rail stacks), span the rings (outside the die), and get their stack ordered by routing level (T4M2 is above MET5: the stack was empty, so they had no vias); the VIP stripe joining the two bands over the switch was dropped by rounding (area +1 nm). comp_pos.tcl: the VOUTH/VOUTL stripe of the comparator lands on the MET1 pad of a2 (the first geometry of the pin is POLY in ics55f). `saradc_cut_foreign_vias` (hier_utils.tcl) is kept as a guard (0 vias cut). sg13g2 outputs unchanged (byte-identical DEF/LEF/CDL). **Post-layout netlist** (2026-12-14): `pex/hier_pex_ics55.sh` (split kpex 0.11 2.5D extraction of macro + top, stitched into `sim/outputs_ics55f/pex/SARADC.pex.ckt`, check 0 mismatches; details and the well/tap rule for the grid in pex/README.md "ics55f"). RCX test: `pex/swires2wires.py` + `pex/rcx_ics55.tcl` (OpenRCX ignores special wires, so the stripes are converted to regular wires) vs kpex 2.5D (`pex/clip_ics55.py`, kpex 0.11 sources from /opt/ext/claude-kpex/src + protoc, the pkg/ there is too old); corner scaling agrees within 1-2 %, typ is 20 % lower in OpenRCX (cell-internal metal). **Stale, to redo:** pnr/signoff results of ics55f made with the
-  3.2 um cells (`outputs_ics55f`, `reports_ics55f`), and the liberty files changed slightly (min channel width 0.15 um).
-- Still sg13g2-only: signoff (LVS, the Makefile drc target), simulation models.
+- ics55f is through signoff and simulation: section "ics55f" below. sky130f/gf180mcuf: PnR only (the
+  macro DRC issues above, no LVS, no simulation). The Makefile drc/lvs targets of signoff/ are sg13g2f only;
+  the other technologies use the scripts of signoff/tcl (signoff/README.md).
+
+## ics55f (ICsprout 55, 2026-12-15)
+Commands for the whole flow: README.md "Technologies". Details: cells/README.md, pnr/tcl/tech/README.md,
+signoff/README.md, pex/README.md "ics55f", sim/README.md section 5.
+- Cells: 12 tracks, 2.4 um rows, 1.2 V SVT (`nm1p2/pm1p2_svt_lp`, L 0.06); switch 0.8 x 2.4 (widened by
+  `stretch`, cells/tech/ics55f.json), unit cap 4.0 x 2.4, site 0.2. `make -C cells TECH=ics55f regen`
+  rebuilds everything from stdcell-gen (writes cells/ics55f/SOURCES; plain `make -C cells TECH=ics55f` only
+  the ADC cells). `check`: DRC 0, LVS match. stdcell-gen's test/float/check_cell.sh takes `vdd`/`vss` as
+  tapless power/ground and waives FRAME_R_1/SR_CORNER_1 (uncommitted there). Std-cell pins VDD/VSS, ADC
+  cells vdd/vss/vnw/vpw: the PnR connects both cases, the ADC-cell CDL/CKT ports follow the LEF case.
+  The ics55f standard cells have no well contacts; the tap cells are `ics55f_TAPCELL` and `SARADC_FILLTIE2`.
+- PnR knobs (pnr/tcl/tech/ics55f.tcl): `tech_sw_spc/spcend 1/1`, `tech_sw_znn_dx 0.55`, `tech_vsh_i_dx -0.065`,
+  `tech_vsh_i_percap 1`, `tech_via_swap_enc` MET1, `tech_via_swap_enc_vert` MET2, `tech_cdac_rail_w 0.18`,
+  `tech_pwr_stripe_w 1.4`; cell patches in cells/tech/ics55f.json (`add_rects`, `std_add_rects`).
+  top.tcl, non-sg13g2 only: MET5 supply stripes one per row between the rails, spanning the rings, stack
+  ordered by routing level; `saradc_ring_gaps` (ring ends and pins of the two domains); CTS on CLK only
+  (`-clk_nets CLK -no_insertion_delay`, no `repair_clock_inverters`: it cloned and rewired the keepers of
+  the analog line buffers lnbuf_*, CPRE/CCMP never toggled, clones landed on VDD; the latency balancing
+  segfaults without -no_insertion_delay); `saradc_group_domain` keeps resizer cells of analog/ in the
+  ANALOG rows. comp_pos.tcl: the comparator VOUTH/VOUTL stripe lands on the MET1 pad of a2.
+  sg13g2 outputs stay byte-identical.
+- Signoff (signoff/README.md): macro DRC clean (only the 5 die-level markers), LVS match (hierarchical,
+  tapless); top LVS match (flat, supplies from the DEF connections), antenna 0 (macro and top), STA tt
+  slack 3.93/0.10 ns. Top DRC 17 + die-level (line-end spacings at std-cell pins, one switch next to its
+  filler, one V2_EN, one recommended rule). The earlier "top LVS match" (028c509) took the supplies from
+  the rails and hid analog cells on VDD.
+- Post-layout netlist: `pex/hier_pex_ics55.sh` (split kpex 0.11 2.5D, 0 mismatches), 3334 MOS.
+  RCX test (`pex/rcx_ics55.tcl`): corner scaling within 1-2 % of kpex, typ 20 % lower.
+- Simulation (`TECH=ics55f python3 src/adc_char.py ...`, ngspice BSIM4, `tt_mos`, 1.2 V, refs 0.3/0.9 V,
+  10 MHz, trtol 1). `--corner`, `--temp`, `--mismatch SEED` (Monte Carlo with per-device instance
+  parameters). trtol 7 (the sg13g2 default) is wrong on ics55: a time step jumps over a clock edge, a
+  SAR flip-flop misses its update (stalled state machine or a wrong bit; ss -40 C DNL 0.5 LSB with 7,
+  0.03 with 1). adc_char.py reruns jobs with missing conversions at trtol 1. The results with trtol 7
+  (post-layout DNL 0.25, sine ENOB 4.6-4.8, corners) are being redone with trtol 1 (2026-12-15):
+  sim/README.md section 5.
+- Not done: integration into a chip, liberty corners (tt only), the remaining top DRC.
 
 ## Number of bits (`NBITS`)
 - `NBITS` (settings.mk, default 5; `make ... NBITS=8` or the environment) reaches every stage: the

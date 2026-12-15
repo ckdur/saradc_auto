@@ -142,8 +142,17 @@ hierarchical PnR (`pnr/outputs_ics55f/SARADC_CDAC.cdl`, `SARADC.cdl`, the cell n
   clock edge and a flip-flop of the SAR logic misses its update. The state machine then stops (fewer
   conversions in the job: adc_char.py reruns those jobs with trtol 1) or a bit comes out wrong (not
   detectable: ss -40 C gave DNL 0.5 LSB with trtol 7, 0.034 with 1). trtol 1 costs ~1.6x the time.
+- Nothing goes to /tmp: ngspice copies its deck into `tmpfile()`, which glibc always puts in /tmp
+  (TMPDIR is ignored; with /tmp full every job failed with "incomplete or empty netlist").
+  `adc_char.py` builds `sim/tools/tmpfile_shim.c` with cc into the result directory and preloads it
+  for ngspice with `TMPDIR=<result dir>/tmp` (every technology; not done for Xyce, not checked there).
 - Time with trtol 7: ~29 s per conversion on the schematic, ~63 s on the post-layout netlist (one thread).
-- Results with trtol 1: being simulated (2026-12-15).
+- `--sim xyce` works on ics55 too: Xyce reads the HSPICE model library of the PDK as is (`-hspice-ext
+  all`; the model card asks for BSIM4 4.5, Xyce uses its oldest BSIM4: Id within 0.6 % of ngspice),
+  same netlist, cells, corners and `--mismatch` (same Id shift as ngspice), trtol 1. Result
+  directories `xyce_...`. tt static of the schematic: identical to ngspice with trtol 1 (LSB 37.64 mV,
+  DNL max 0.012, INL max 0.015 vs 0.018, bit weights within 0.1 %), 1 h 38 min with 4 workers.
+- Results with trtol 1: being simulated (2026-12-15; corners and Monte Carlo with Xyce).
 
 Waveforms of a post-layout run (9 conversions, the nodes of the comparator, the plates and the
 control signals) are in `sim/outputs_ics55f/waves/` (made with a copy of the `bench` job that saves
